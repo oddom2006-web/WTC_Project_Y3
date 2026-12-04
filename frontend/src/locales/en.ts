@@ -7,13 +7,31 @@ export const en = {
   'homepage.callUs':      "Call Us",
   'homepage.signIn':      "Sign In →",
 
-  // Homepage — nav
+    // Homepage — nav
   'homepage.nav.home':     "Home",
   'homepage.nav.about':    "About",
   'homepage.nav.services': "Services",
   'homepage.nav.features': "Features",
   'homepage.nav.story':    "Our Story",
   'homepage.nav.contact':  "Contact",
+  'homepage.nav.track':    "Track",
+
+  // Homepage — track package by ID
+  'homepage.track.label':        "TRACK YOUR PACKAGE",
+  'homepage.track.title':        "WHERE IS MY PACKAGE?",
+  'homepage.track.desc':         "Enter your Tracking ID to see the latest status of your delivery. No login needed.",
+  'homepage.track.placeholder':  "Enter Tracking ID (e.g. TRK-XXXXXXXX-2026)",
+  'homepage.track.btn':          "Track",
+  'homepage.track.searching':    "Searching…",
+  'homepage.track.notFound':     "No package found for",
+  'homepage.track.notFoundHint': "Please check the Tracking ID and try again.",
+  'homepage.track.error':        "Tracking is unavailable right now. Please try again later.",
+  'homepage.track.lastUpdate':   "Last update",
+  'homepage.track.route':        "Route",
+  'homepage.track.service':      "Service",
+  'homepage.track.package':      "Package",
+  'homepage.track.history':      "TRACKING HISTORY",
+  'homepage.track.problem':      "There is a problem with this delivery. Please contact us.",
 
   // Homepage — hero
   'homepage.hero.badge':        "Cambodia's Trusted Logistics Partner",
@@ -181,6 +199,14 @@ export const en = {
   'auth.welcome':     'Welcome to ITEA3 Express.Cambodia\'s trusted logistics platform',
   'auth.loginBtnLoading':     "Signing in…",
   'auth.registerBtnLoading':  "Creating account…",
+
+  'auth.backHome':          "Back to Homepage",
+  'auth.googleSignIn':      "Sign in with Google",
+  'auth.googleSignUp':      "Sign up with Google",
+  'auth.googleLoading':     "Connecting to Google…",
+  'auth.or':                "or",
+  'auth.googleWelcomeNew':  "Account created with Google!",
+  'auth.googleWelcomeBack': "Welcome back!",
 
   // ── Toggles ──
   'toggle.lightMode': 'Light mode',

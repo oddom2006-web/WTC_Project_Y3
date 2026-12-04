@@ -16,6 +16,23 @@ export const km: Record<TranslationKey, string> = {
   'homepage.nav.story':    "ប្រវត្តិយើង",
   'homepage.nav.contact':  "ទំនាក់ទំនង",
 
+    'homepage.nav.track':    "តាមដាន",
+  'homepage.track.label':        "តាមដានកញ្ចប់របស់អ្នក",
+  'homepage.track.title':        "តើកញ្ចប់របស់ខ្ញុំនៅឯណា?",
+  'homepage.track.desc':         "បញ្ចូលលេខតាមដានរបស់អ្នក ដើម្បីមើលស្ថានភាពចុងក្រោយនៃការដឹកជញ្ជូន ដោយមិនចាំបាច់ចូលគណនី។",
+  'homepage.track.placeholder':  "បញ្ចូលលេខតាមដាន (ឧ. TRK-XXXXXXXX-2026)",
+  'homepage.track.btn':          "តាមដាន",
+  'homepage.track.searching':    "កំពុងស្វែងរក…",
+  'homepage.track.notFound':     "រកមិនឃើញកញ្ចប់សម្រាប់",
+  'homepage.track.notFoundHint': "សូមពិនិត្យលេខតាមដាន ហើយព្យាយាមម្ដងទៀត។",
+  'homepage.track.error':        "ការតាមដានមិនអាចប្រើបានពេលនេះទេ។ សូមព្យាយាមម្ដងទៀតនៅពេលក្រោយ។",
+  'homepage.track.lastUpdate':   "ធ្វើបច្ចុប្បន្នភាពចុងក្រោយ",
+  'homepage.track.route':        "ផ្លូវដឹកជញ្ជូន",
+  'homepage.track.service':      "សេវាកម្ម",
+  'homepage.track.package':      "កញ្ចប់",
+  'homepage.track.history':      "ប្រវត្តិតាមដាន",
+  'homepage.track.problem':      "ការដឹកជញ្ជូននេះមានបញ្ហា។ សូមទាក់ទងមកយើងខ្ញុំ។",
+
   // homepage — hero
   'homepage.hero.badge':        "ដៃគូដឹកជញ្ជូនដែលទុកចិត្តរបស់កម្ពុជា",
   'homepage.hero.title1':       "ទៅគ្រប់",
@@ -181,6 +198,14 @@ export const km: Record<TranslationKey, string> = {
   'auth.welcome':     'ស្វាគមន៍មកកាន់ DOM Express។ក្រុមហ៊ុមដឹកជញ្ជូនឈានមុខគេនៅកម្ពុជា។',
   'auth.loginBtnLoading':     "កំពុងចូល…",
   'auth.registerBtnLoading':  "កំពុងបង្កើតគណនី…",
+
+  'auth.backHome':          "ត្រឡប់ទៅទំព័រដើម",
+  'auth.googleSignIn':      "ចូលជាមួយ Google",
+  'auth.googleSignUp':      "ចុះឈ្មោះជាមួយ Google",
+  'auth.googleLoading':     "កំពុងភ្ជាប់ទៅ Google…",
+  'auth.or':                "ឬ",
+  'auth.googleWelcomeNew':  "បានបង្កើតគណនីជាមួយ Google!",
+  'auth.googleWelcomeBack': "សូមស្វាគមន៍ត្រឡប់មកវិញ!",
 
   // ── Toggles ──
   'toggle.lightMode': 'ពន្លឺ',

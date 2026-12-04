@@ -7,6 +7,8 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 
 class AuthController extends Controller
 {
@@ -87,5 +89,46 @@ class AuthController extends Controller
             'status'    => $user->status,
             'createdAt' => $user->created_at?->toISOString(),
         ];
+    }
+
+    // POST /api/auth/google  — sign in OR sign up with a Google access token
+    public function google(Request $request)
+    {
+        $data = $request->validate(['access_token' => ['required', 'string']]);
+
+        // 1) The token must have been issued to OUR Google client (blocks tokens made for other apps)
+        $check = Http::get('https://oauth2.googleapis.com/tokeninfo', ['access_token' => $data['access_token']]);
+        if (! $check->ok() || $check->json('aud') !== config('services.google.client_id')) {
+            return response()->json(['message' => 'Invalid Google token.'], 422);
+        }
+
+        // 2) Read the profile and require a verified email
+        $info = Http::withToken($data['access_token'])->get('https://www.googleapis.com/oauth2/v3/userinfo');
+        if (! $info->ok() || ! $info->json('email') || ! filter_var($info->json('email_verified'), FILTER_VALIDATE_BOOLEAN)) {
+            return response()->json(['message' => 'Google account has no verified email.'], 422);
+        }
+
+        $email = strtolower($info->json('email'));
+        $user  = User::where('email', $email)->first();
+        $isNew = false;
+
+        // 3) First time → sign up as a customer (random password: they sign in with Google)
+        if (! $user) {
+            $isNew = true;
+            $user = User::create([
+                'username' => $info->json('name') ?: Str::before($email, '@'),
+                'email'    => $email,
+                'phone'    => null,
+                'address'  => '',
+                'password' => Hash::make(Str::random(40)),
+                'role'     => 'customer',
+            ]);
+        }
+
+        return response()->json([
+            'token' => $user->createToken('domexpress')->plainTextToken,
+            'user'  => $this->userPayload($user),
+            'isNew' => $isNew,
+        ], $isNew ? 201 : 200);
     }
 }

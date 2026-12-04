@@ -2,6 +2,7 @@
 // src/context/AuthContext.tsx
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { api, ApiError, getToken, setToken, clearToken } from '@/lib/api';
+import { getGoogleAccessToken } from '@/lib/google';
 import type { User } from '@/types';
 
 interface AuthContextType {
@@ -9,12 +10,14 @@ interface AuthContextType {
   loading:  boolean;
   login:    (email: string, password: string) => Promise<void>;
   register: (name: string, email: string, phone: string, password: string) => Promise<void>;
+  // Google works for BOTH sign in and sign up. Resolves to true when a new account was created.
+  loginWithGoogle: () => Promise<boolean>;
   logout:   () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
-// ── Cookie helpers (so middleware can read role) — unchanged from the Firebase version ──
+// ── Cookie helpers (so middleware can read role) ──
 function setCookie(name: string, value: string, days = 7) {
   const exp = new Date(Date.now() + days * 864e5).toUTCString();
   document.cookie = `${name}=${value};expires=${exp};path=/;SameSite=Strict`;
@@ -27,14 +30,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user,    setUserState] = useState<User | null>(null);
   const [loading, setLoading]   = useState(true);
 
-  // Restores the session on page load/refresh — the equivalent of Firebase's
-  // onAuthStateChanged, but driven by a token in localStorage instead of the
-  // SDK's own IndexedDB-backed persistence.
+  // Restore the session on page load/refresh
   useEffect(() => {
     async function restore() {
       const token = getToken();
       if (!token) { setLoading(false); return; }
-
       try {
         const { user: profile } = await api<{ user: User }>('/me');
         setUserState(profile);
@@ -75,15 +75,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setCookie('dom_role', 'customer');
   };
 
+  const loginWithGoogle = async (): Promise<boolean> => {
+    const accessToken = await getGoogleAccessToken();     // Google popup
+    const { token, user: profile, isNew } = await api<{ token: string; user: User; isNew: boolean }>(
+      '/auth/google',
+      { method: 'POST', body: { access_token: accessToken } }
+    );
+    setToken(token);
+    setUserState(profile);
+    setCookie('dom_role', profile.role);
+    return isNew;
+  };
+
   const logout = async () => {
-    try { await api('/logout', { method: 'POST' }); } catch { /* token may already be invalid — fine */ }
+    try { await api('/logout', { method: 'POST' }); } catch { /* token may already be invalid */ }
     clearToken();
     setUserState(null);
     deleteCookie('dom_role');
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, register, loginWithGoogle, logout }}>
       {children}
     </AuthContext.Provider>
   );

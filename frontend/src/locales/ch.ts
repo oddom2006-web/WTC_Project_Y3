@@ -15,6 +15,24 @@ export const ch: Record<TranslationKey, string> = {
   "homepage.nav.features": "特色",
   "homepage.nav.story": "我们的故事",
   "homepage.nav.contact": "联系方式",
+  "homepage.nav.track": "追踪",
+
+  // Homepage — track package by ID
+  "homepage.track.label": "追踪您的包裹",
+  "homepage.track.title": "我的包裹在哪里？",
+  "homepage.track.desc": "输入运单号即可查看最新配送状态，无需登录。",
+  "homepage.track.placeholder": "输入运单号（例如 TRK-XXXXXXXX-2026）",
+  "homepage.track.btn": "追踪",
+  "homepage.track.searching": "查询中…",
+  "homepage.track.notFound": "未找到包裹：",
+  "homepage.track.notFoundHint": "请检查运单号后重试。",
+  "homepage.track.error": "暂时无法追踪，请稍后再试。",
+  "homepage.track.lastUpdate": "最后更新",
+  "homepage.track.route": "路线",
+  "homepage.track.service": "服务",
+  "homepage.track.package": "包裹",
+  "homepage.track.history": "追踪记录",
+  "homepage.track.problem": "此次配送出现问题，请联系我们。",
 
   // Homepage — hero
   "homepage.hero.badge": "柬埔寨值得信赖的物流伙伴",
@@ -192,6 +210,14 @@ export const ch: Record<TranslationKey, string> = {
   "auth.welcome": "欢迎来到 ITEA3 Express。柬埔寨值得信赖的物流平台",
   "auth.loginBtnLoading": "登录中…",
   "auth.registerBtnLoading": "正在创建账户…",
+
+  "auth.backHome": "返回首页",
+  "auth.googleSignIn": "使用 Google 登录",
+  "auth.googleSignUp": "使用 Google 注册",
+  "auth.googleLoading": "正在连接 Google…",
+  "auth.or": "或",
+  "auth.googleWelcomeNew": "已通过 Google 创建账户！",
+  "auth.googleWelcomeBack": "欢迎回来！",
 
   // ── Toggles ──
   "toggle.lightMode": "浅色模式",

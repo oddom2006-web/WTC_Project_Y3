@@ -2,7 +2,7 @@
 // Same exported function names/signatures as the Firebase version — every
 // hook in src/hooks/index.ts and every page keeps working unchanged.
 // Internally these now call the Laravel API instead of Firestore.
-import { api } from './api';
+import { api, ApiError } from './api';
 import type { User, Order, Branch, Notification, OrderStatus } from '@/types';
 
 // ── ORDERS ────────────────────────────────────────────────────────────────────
@@ -168,4 +168,27 @@ export async function getOrderLocation(orderId: string): Promise<LiveLocation | 
     `/orders/${encodeURIComponent(orderId)}/location`
   );
   return location;
+}
+
+// ── PUBLIC TRACKING ───────────────────────────────
+export interface PublicTracking {
+  trackingId:     string;
+  status:         OrderStatus;
+  branch:         string;
+  receiverBranch: string | null;
+  serviceType:    string | null;
+  packageType:    string;
+  weight:         number;
+  createdAt:      string;
+  updatedAt:      string;
+  history:        { status: OrderStatus; time: string }[];
+}
+
+export async function getPublicTracking(trackingId: string): Promise<PublicTracking | null> {
+  try {
+    return await api<PublicTracking>(`/track/${encodeURIComponent(trackingId)}`);
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404) return null;
+    throw e;
+  }
 }

@@ -7,6 +7,7 @@ import { ThemeToggle, LanguageToggle } from '@/components/ui/Toggles';
 import { useLanguage } from '@/context/LanguageContext';
 import FooterScene from '@/components/home/BannerScene';
 import FooterRoad from '@/components/home/FooterRoad';
+import TrackSearch from "@/components/home/TrackSearch";
 
 const BOOK_FORM = 'https://forms.gle/V8r7aFGMhThujFmJ8';
 
@@ -15,6 +16,7 @@ type T = ReturnType<typeof useLanguage>['t'];
 function getNavLinks(t: T) {
   return [
     { href: '#home',       label: t('homepage.nav.home')     },
+    { href: '#track',      label: t('homepage.nav.track')    },
     { href: '#about',      label: t('homepage.nav.about')    },
     { href: '#services',   label: t('homepage.nav.services') },
     { href: '#estimation', label: t('homepage.nav.features') },
@@ -255,6 +257,8 @@ export default function HomePage() {
             </div>
           </div>
         </section>
+
+        <TrackSearch/>
 
         {/* ABOUT */}
         <section className="section" id="about">

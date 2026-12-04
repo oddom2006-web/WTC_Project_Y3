@@ -9,16 +9,19 @@ use App\Http\Controllers\Api\UserController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Api\TrackingController;
 
 // ── Public 
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login',    [AuthController::class, 'login']);
+Route::post('/auth/google', [AuthController::class, 'google'])->middleware('throttle:20,1');
+Route::get('/track/{trackingId}', [TrackingController::class, 'showTrackingId'])->middleware('throttle:30,1');
 
 // ── Authenticated (Sanctum bearer token) 
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/me',      [AuthController::class, 'me']);
-
+    
     // Users
     Route::get('/users',        [UserController::class, 'index']);   // ?role=driver
     Route::get('/users/{user}', [UserController::class, 'show']);
