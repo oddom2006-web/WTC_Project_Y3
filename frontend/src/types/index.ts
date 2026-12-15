@@ -67,6 +67,7 @@ export interface Order {
   createdAt:      string;
   updatedAt:      string;
   history:        HistoryEntry[];
+    scheduledDispatchAt?: string | null;   // planned departure of a Branch Drop-off batch (set by admin)
 }
 
 export interface Branch {

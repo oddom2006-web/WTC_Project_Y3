@@ -12,6 +12,7 @@ export const ch: Record<TranslationKey, string> = {
   "homepage.nav.home": "首页",
   "homepage.nav.about": "关于我们",
   "homepage.nav.services": "服务",
+  "homepage.nav.pricing": "价格",
   "homepage.nav.features": "特色",
   "homepage.nav.story": "我们的故事",
   "homepage.nav.contact": "联系方式",
@@ -307,6 +308,11 @@ export const ch: Record<TranslationKey, string> = {
   "admin.th.rate": "比率",
   "admin.th.waiting": "等待中",
   "admin.th.today": "今日",
+
+  "admin.field.dispatchAt": "发车日期和时间",
+  "admin.hint.dispatchAt": "网点寄送的订单将在此时间一起发出，并会通知客户。",
+  "admin.th.dispatch": "发车",
+  "homepage.track.dispatch": "预计发车时间",
 
   // Admin — buttons
   "admin.btn.view": "查看",

@@ -2,15 +2,16 @@
 // Add new keys here as you translate more of the app.
 // Keep this file the "source of truth" — km.ts must mirror every key.
 export const en = {
-// Homepage
+  // Homepage
   'homepage.platform':    "LOGISTICS PLATFORM",
   'homepage.callUs':      "Call Us",
   'homepage.signIn':      "Sign In →",
 
-    // Homepage — nav
+  // Homepage — nav
   'homepage.nav.home':     "Home",
   'homepage.nav.about':    "About",
   'homepage.nav.services': "Services",
+  'homepage.nav.pricing':  "Pricing",
   'homepage.nav.features': "Features",
   'homepage.nav.story':    "Our Story",
   'homepage.nav.contact':  "Contact",
@@ -296,6 +297,11 @@ export const en = {
   'admin.th.rate':      "Rate",
   'admin.th.waiting':   "Waiting",
   'admin.th.today':     "Today",
+
+  'admin.field.dispatchAt': "Dispatch date & time",
+  'admin.hint.dispatchAt':  "Branch Drop-off orders leave together at this time. Customers are notified.",
+  'admin.th.dispatch':      "Dispatch",
+  'homepage.track.dispatch': "Scheduled departure",
 
   // Admin — buttons
   'admin.btn.view':          "View",

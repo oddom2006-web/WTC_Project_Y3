@@ -182,6 +182,7 @@ export interface PublicTracking {
   createdAt:      string;
   updatedAt:      string;
   history:        { status: OrderStatus; time: string }[];
+  scheduledDispatchAt?: string | null;
 }
 
 export async function getPublicTracking(trackingId: string): Promise<PublicTracking | null> {

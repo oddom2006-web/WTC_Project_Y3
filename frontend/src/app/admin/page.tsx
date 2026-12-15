@@ -609,6 +609,11 @@ function AdminCustomers() {
   );
 }
 
+// value/min for <input type="datetime-local"> in the admin's local time
+function toLocalInput(d: Date) {
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
+
 /* ── ASSIGN DELIVERY ── */
 function AdminAssign() {
   const { t } = useLanguage();
@@ -620,6 +625,7 @@ function AdminAssign() {
   const [selOrders,  setSelOrders]  = useState<string[]>([]);
   const [selDriver,  setSelDriver]  = useState('');
   const [assigning,  setAssigning]  = useState(false);
+  const [dispatchAt, setDispatchAt] = useState('');   // e.g. 2026-12-16T08:00 (admin's local time)
 
   const approved = orders
     .filter(o => o.status === 'approved')
@@ -627,6 +633,10 @@ function AdminAssign() {
     .filter(o => !serviceFilter || o.serviceType === serviceFilter);
   const active   = drivers.filter(d => d.status !== 'inactive');
   const assigned = orders.filter(o => o.assignedDriver);
+
+  // Branch Drop-off orders among the selected ones need a planned dispatch time
+  const selConsolidated = selOrders.filter(id => orders.find(o => o.orderId === id)?.serviceType === 'consolidated');
+  const needsDispatch   = selConsolidated.length > 0;
 
   function toggleOrder(id: string) {
     setSelOrders(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
@@ -639,23 +649,50 @@ function AdminAssign() {
     if (!selOrders.length || !selDriver) { toast.error('Select at least one order and a driver'); return; }
     const driver = drivers.find(d => d.uid === selDriver);
     if (!driver) { toast.error('Driver not found'); return; }
+
+    // Branch Drop-off batches must leave at a planned date & time
+    let dispatchIso: string | null = null;
+    if (needsDispatch) {
+      if (!dispatchAt) { toast.error('Choose a dispatch date & time for Branch Drop-off orders'); return; }
+      const when = new Date(dispatchAt);
+      if (isNaN(when.getTime()) || when.getTime() < Date.now() - 60_000) {
+        toast.error('Dispatch time must be in the future'); return;
+      }
+      dispatchIso = when.toISOString();
+    }
+
     setAssigning(true);
     let ok = 0, fail = 0;
     for (const orderId of selOrders) {
       const order = orders.find(o => o.orderId === orderId);
       if (!order) { fail++; continue; }
+      const when = order.serviceType === 'consolidated' ? dispatchIso : null;   // Direct orders leave right away
       try {
-        await fs.updateOrder(orderId, { assignedDriver: selDriver, driverName: driver.username, driverUid: selDriver });
-        await fs.updateOrderStatus(orderId, 'assigned', `Assigned to ${driver.username}`);
-        if (order.customerId) await fs.addNotification(order.customerId, 'Driver Assigned', `${driver.username} assigned to ${orderId}`, 'info');
-        await fs.addNotification(selDriver, 'New Delivery', `Order ${orderId} assigned to you`, 'info');
+        await fs.updateOrder(orderId, {
+          assignedDriver: selDriver, driverName: driver.username, driverUid: selDriver,
+          ...(when ? { scheduledDispatchAt: when } : {}),
+        });
+        await fs.updateOrderStatus(orderId, 'assigned', `Assigned to ${driver.username}${when ? ` · Dispatch ${fmtDateTime(when)}` : ''}`);
+        if (order.customerId) {
+          await fs.addNotification(
+            order.customerId, 'Driver Assigned',
+            when ? `${driver.username} assigned to ${orderId}. Scheduled to leave on ${fmtDateTime(when)}.`
+                 : `${driver.username} assigned to ${orderId}`,
+            'info',
+          );
+        }
+        await fs.addNotification(
+          selDriver, 'New Delivery',
+          when ? `Order ${orderId} assigned to you. Dispatch on ${fmtDateTime(when)}.` : `Order ${orderId} assigned to you`,
+          'info',
+        );
         ok++;
       } catch { fail++; }
     }
     setAssigning(false);
     if (ok)   toast.success(`Assigned ${ok} order${ok > 1 ? 's' : ''} → ${driver.username}`);
     if (fail) toast.error(`${fail} order${fail > 1 ? 's' : ''} failed to assign`);
-    setSelOrders([]); setSelDriver(''); reload();
+    setSelOrders([]); setSelDriver(''); setDispatchAt(''); reload();
   }
 
   return (
@@ -688,6 +725,23 @@ function AdminAssign() {
           </div>
         </div>
 
+        {/* Shown only when a Branch Drop-off order is selected */}
+        {needsDispatch && (
+          <div className={styles.assignRow} style={{ marginTop: 12 }}>
+            <div className={styles.field}>
+              <label className={styles.fieldLabel}>🕒 {t('admin.field.dispatchAt')} ({selConsolidated.length})</label>
+              <input
+                type="datetime-local"
+                className={styles.input}
+                value={dispatchAt}
+                min={toLocalInput(new Date())}
+                onChange={e => setDispatchAt(e.target.value)}
+              />
+              <div className={styles.hint} style={{ marginTop: 6 }}>{t('admin.hint.dispatchAt')}</div>
+            </div>
+          </div>
+        )}
+
         <TableWrap>
           <table className={styles.table}>
             <thead>
@@ -716,7 +770,7 @@ function AdminAssign() {
         </TableWrap>
 
         <div style={{ display:'flex', alignItems:'center', gap:12, marginTop:16 }}>
-          <Btn onClick={doAssign} loading={assigning} disabled={!selOrders.length || !selDriver}>
+          <Btn onClick={doAssign} loading={assigning} disabled={!selOrders.length || !selDriver || (needsDispatch && !dispatchAt)}>
             📌 {selOrders.length > 1
               ? `${t('admin.btn.assignDriver')} (${selOrders.length} ${t('admin.th.orders').toLowerCase()})`
               : t('admin.btn.assignDriver')}
@@ -728,7 +782,13 @@ function AdminAssign() {
       <Card title={`📋 ${t('admin.card.assignedOrders')}`} noPad>
         <TableWrap>
           <table className={styles.table}>
-            <thead><tr><th>{t('admin.th.orderId')}</th><th>{t('admin.th.customer')}</th><th>{t('admin.th.receiver')}</th><th>{t('admin.th.driver')}</th><th>{t('common.status')}</th><th>{t('admin.th.updated')}</th></tr></thead>
+            <thead>
+              <tr>
+                <th>{t('admin.th.orderId')}</th><th>{t('admin.th.customer')}</th><th>{t('admin.th.receiver')}</th>
+                <th>{t('admin.th.driver')}</th><th>{t('admin.th.dispatch')}</th>
+                <th>{t('common.status')}</th><th>{t('admin.th.updated')}</th>
+              </tr>
+            </thead>
             <tbody>
               {assigned.length ? assigned.map(o => (
                 <tr key={o.orderId}>
@@ -736,10 +796,11 @@ function AdminAssign() {
                   <td>{o.customerName}</td>
                   <td>{o.receiverName}</td>
                   <td>{o.driverName ?? '—'}</td>
+                  <td className={styles.muted}>{o.scheduledDispatchAt ? fmtDateTime(o.scheduledDispatchAt) : '—'}</td>
                   <td><StatusBadge status={o.status} /></td>
                   <td className={styles.muted}>{fmtDate(o.updatedAt)}</td>
                 </tr>
-              )) : <tr><td colSpan={6}><EmptyState icon="📌" text={t('admin.empty.noAssignedYet')} /></td></tr>}
+              )) : <tr><td colSpan={7}><EmptyState icon="📌" text={t('admin.empty.noAssignedYet')} /></td></tr>}
             </tbody>
           </table>
         </TableWrap>

@@ -14,7 +14,7 @@ class Order extends Model
         'sender_name', 'receiver_name', 'phone', 'address', 'package_type', 'weight',
         'branch', 'receiver_branch', 'assigned_driver', 'driver_uid', 'driver_name',
         'status', 'payment_method', 'payment_status', 'service_type',
-        'distance_km', 'price', 'location_tag', 'created_by_role', 'created_by_uid',
+        'distance_km', 'price', 'location_tag', 'scheduled_dispatch_at', 'created_by_role', 'created_by_uid',
     ];
 
     protected function casts(): array
@@ -23,6 +23,7 @@ class Order extends Model
             'weight'      => 'float',
             'distance_km' => 'float',
             'price'       => 'float',
+            'scheduled_dispatch_at' => 'datetime',
         ];
     }
 
@@ -71,6 +72,7 @@ class Order extends Model
             'distanceKm'    => $this->distance_km,
             'price'         => $this->price,
             'locationTag'   => $this->location_tag,
+            'scheduledDispatchAt' => $this->scheduled_dispatch_at?->toISOString(),
             'createdByRole' => $this->created_by_role,
             'createdByUid'  => $this->created_by_uid !== null ? (string) $this->created_by_uid : null,
             'createdAt'     => $this->created_at?->toISOString(),

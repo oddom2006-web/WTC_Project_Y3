@@ -82,3 +82,19 @@ export function calculatePrice(
 
   return { price: Math.round(price * 100) / 100, distanceKm: distanceKm != null ? Math.round(distanceKm * 10) / 10 : null };
 }
+
+/* Itemised version of the price, used by the public /pricing page. */
+export function priceBreakdown(
+  weightKg: number,
+  distanceKm: number | null,
+  serviceType: keyof typeof PRICING,
+) {
+  const r = PRICING[serviceType];
+  const base        = r.baseFee;
+  const weightFee   = weightKg * r.perKg;
+  const distanceFee = distanceKm != null ? distanceKm * r.perKm : 0;
+  const subtotal    = base + weightFee + distanceFee;
+  const minApplied  = subtotal < r.minPrice;
+  const total       = Math.round(Math.max(subtotal, r.minPrice) * 100) / 100;
+  return { base, weightFee, distanceFee, subtotal, minApplied, total };
+}

@@ -28,6 +28,7 @@ class TrackingController extends Controller
             'weight'         => $o['weight'],
             'createdAt'      => $o['createdAt'],
             'updatedAt'      => $o['updatedAt'],
+            'scheduledDispatchAt' => $o['scheduledDispatchAt'] ?? null,
             // status + time only: history notes contain driver names
             'history'        => collect($o['history'])
                 ->map(fn ($h) => ['status' => $h['status'], 'time' => $h['time']])

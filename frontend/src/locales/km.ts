@@ -12,11 +12,12 @@ export const km: Record<TranslationKey, string> = {
   'homepage.nav.home':     "ទំព័រដើម",
   'homepage.nav.about':    "អំពីយើង",
   'homepage.nav.services': "សេវាកម្ម",
+  'homepage.nav.pricing':  "តម្លៃសេវា",
   'homepage.nav.features': "លក្ខណៈពិសេស",
   'homepage.nav.story':    "ប្រវត្តិយើង",
   'homepage.nav.contact':  "ទំនាក់ទំនង",
 
-    'homepage.nav.track':    "តាមដាន",
+  'homepage.nav.track':    "តាមដាន",
   'homepage.track.label':        "តាមដានកញ្ចប់របស់អ្នក",
   'homepage.track.title':        "តើកញ្ចប់របស់ខ្ញុំនៅឯណា?",
   'homepage.track.desc':         "បញ្ចូលលេខតាមដានរបស់អ្នក ដើម្បីមើលស្ថានភាពចុងក្រោយនៃការដឹកជញ្ជូន ដោយមិនចាំបាច់ចូលគណនី។",
@@ -295,6 +296,11 @@ export const km: Record<TranslationKey, string> = {
   'admin.th.rate':      "អត្រា",
   'admin.th.waiting':   "កំពុងរង់ចាំ",
   'admin.th.today':     "ថ្ងៃនេះ",
+
+  'admin.field.dispatchAt': "ថ្ងៃ និងម៉ោងដឹកចេញ",
+  'admin.hint.dispatchAt':  "កញ្ចប់ដាក់ត្រង់សាខាត្រូវដឹកចេញជាមួយគ្នាតាមម៉ោងនេះ។ អតិថិជននឹងទទួលបានដំណឹង។",
+  'admin.th.dispatch':      "ដឹកចេញ",
+  'homepage.track.dispatch': "ម៉ោងកំណត់ដឹកចេញ",
 
   // admin — buttons
   'admin.btn.view':          "មើល",

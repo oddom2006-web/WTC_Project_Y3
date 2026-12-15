@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\OrderHistory;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 class OrderController extends Controller
@@ -122,7 +123,13 @@ class OrderController extends Controller
             'distanceKm'     => ['sometimes', 'nullable', 'numeric'],
             'locationTag'    => ['sometimes', 'nullable', 'string', 'max:255'],
             'status'         => ['sometimes', 'in:pending,approved,assigned,pickedup,transit,arrived,outfordelivery,delivered,failed,rejected'],
+            'scheduledDispatchAt' => ['sometimes', 'nullable', 'date'],      // ← added (1)
         ]);
+
+        // ← added (2): only admin may schedule a dispatch
+        if (array_key_exists('scheduledDispatchAt', $data) && ! $request->user()->isAdmin()) {
+            abort(403, 'Only admin can schedule dispatch.');
+        }
 
         $map = [
             'branch' => 'branch', 'receiverBranch' => 'receiver_branch',
@@ -137,6 +144,13 @@ class OrderController extends Controller
             if (array_key_exists($apiKey, $data)) {
                 $columns[$column] = $data[$apiKey];
             }
+        }
+
+        // ← added (3): save the planned dispatch time (converted to the app timezone)
+        if (array_key_exists('scheduledDispatchAt', $data)) {
+            $columns['scheduled_dispatch_at'] = $data['scheduledDispatchAt']
+                ? Carbon::parse($data['scheduledDispatchAt'])->setTimezone(config('app.timezone'))
+                : null;
         }
 
         // If assigning a driver moved the order into "assigned", log it in history

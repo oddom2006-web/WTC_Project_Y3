@@ -19,6 +19,7 @@ function getNavLinks(t: T) {
     { href: '#track',      label: t('homepage.nav.track')    },
     { href: '#about',      label: t('homepage.nav.about')    },
     { href: '#services',   label: t('homepage.nav.services') },
+    { href: '/pricing',    label: t('homepage.nav.pricing')  },
     { href: '#estimation', label: t('homepage.nav.features') },
     { href: '#owner',      label: t('homepage.nav.story')    },
     { href: '#contact',    label: t('homepage.nav.contact')  },
