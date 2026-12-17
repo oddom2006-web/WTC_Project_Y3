@@ -4,22 +4,26 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\Auth\GoogleAuthException;
+use App\Services\Auth\GoogleIdTokenVerifier;
+use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
 class AuthController extends Controller
 {
-    // POST /api/register  — always creates a 'customer' account (same as old register())
+    // POST /api/register  — always creates a 'customer' account
     public function register(Request $request)
     {
         $data = Validator::make($request->all(), [
             'username' => ['required', 'string', 'max:255'],
             'email'    => ['required', 'email', 'unique:users,email'],
             'phone'    => ['nullable', 'string', 'max:50'],
-            'password' => ['required', 'string', 'min:6'],
+            'password' => ['required', 'string', 'min:8'],
         ])->validate();
 
         $user = User::create([
@@ -31,12 +35,7 @@ class AuthController extends Controller
             'role'     => 'customer',
         ]);
 
-        $token = $user->createToken('domexpress')->plainTextToken;
-
-        return response()->json([
-            'token' => $token,
-            'user'  => $this->userPayload($user),
-        ], 201);
+        return $this->session($user, 201);
     }
 
     // POST /api/login
@@ -53,12 +52,110 @@ class AuthController extends Controller
             return response()->json(['message' => 'Invalid credentials.'], 422);
         }
 
-        $token = $user->createToken('domexpress')->plainTextToken;
+        return $this->session($user);
+    }
+
+    // POST /api/auth/google  { credential }  — the ID token from the "Sign in with Google" button
+    public function google(Request $request, GoogleIdTokenVerifier $google)
+    {
+        $data = $request->validate(['credential' => ['required', 'string', 'max:4096']]);
+
+        try {
+            $claims = $google->verify($data['credential']);
+        } catch (GoogleAuthException $e) {
+            return response()->json(['message' => $e->getMessage()], $e->status);
+        }
+
+        $googleId = (string) $claims['sub'];
+        $email    = Str::lower((string) $claims['email']);
+
+        $user = User::where('google_id', $googleId)->first();
+
+        if (! $user) {
+            $existing = User::where('email', $email)->first();
+
+            if ($existing) {
+                // Google may only log in CUSTOMER accounts. A driver/employee/admin row could carry a
+                // mistyped email, and that must never hand their access to a stranger.
+                if (! $existing->isCustomer()) {
+                    return response()->json(['message' => 'Staff accounts must sign in with their email and password.'], 403);
+                }
+
+                // Same email as an account made with a password. Google has just proved this person owns
+                // the mailbox, so link it — but the old password may have been set by someone else who
+                // signed up with this address first (nobody verifies emails at sign-up), so it is
+                // invalidated and every old session is signed out. The owner can still use Google, or
+                // "Forgot password" to choose a new password.
+                $existing->forceFill([
+                    'google_id' => $googleId,
+                    'password'  => Hash::make(Str::random(40)),
+                ])->save();
+                $existing->tokens()->delete();
+                $user = $existing;
+            } else {
+                $user = User::create([
+                    'username' => Str::limit((string) ($claims['name'] ?? Str::before($email, '@')), 60, ''),
+                    'email'    => $email,
+                    'address'  => '',
+                    'password' => Hash::make(Str::random(40)),   // no password until they choose one via "Forgot password"
+                    'role'     => 'customer',
+                ]);
+                $user->forceFill(['google_id' => $googleId])->save();
+            }
+        } elseif (! $user->isCustomer()) {
+            return response()->json(['message' => 'Staff accounts must sign in with their email and password.'], 403);
+        }
+
+        return $this->session($user);
+    }
+
+    // POST /api/forgot-password  { email }
+    // Always answers the same way, so nobody can use this to find out which emails have an account.
+    public function forgotPassword(Request $request)
+    {
+        $data = $request->validate(['email' => ['required', 'email']]);
+
+        try {
+            Password::sendResetLink(['email' => Str::lower($data['email'])]);
+        } catch (\Throwable $e) {
+            // Mail server down / misconfigured: the caller learns nothing, the admin finds it in the log.
+            Log::error('Password reset email could not be sent: '.$e->getMessage());
+        }
 
         return response()->json([
-            'token' => $token,
-            'user'  => $this->userPayload($user),
+            'message' => 'If that email has an account, we have sent a link to reset the password. Check your inbox and spam folder.',
         ]);
+    }
+
+    // POST /api/reset-password  { token, email, password, password_confirmation }
+    public function resetPassword(Request $request)
+    {
+        $data = $request->validate([
+            'token'    => ['required', 'string'],
+            'email'    => ['required', 'email'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ]);
+
+        $status = Password::reset(
+            [
+                'email'                 => $data['email'],
+                'password'              => $data['password'],
+                'password_confirmation' => $request->input('password_confirmation'),
+                'token'                 => $data['token'],
+            ],
+            function (User $user, string $password) {
+                $user->forceFill(['password' => Hash::make($password)])->setRememberToken(Str::random(60));
+                $user->save();
+                $user->tokens()->delete();            // sign out everywhere — whoever had the old password is out
+                event(new PasswordReset($user));
+            }
+        );
+
+        if ($status !== Password::PASSWORD_RESET) {
+            return response()->json(['message' => 'This reset link is invalid or has expired. Please request a new one.'], 422);
+        }
+
+        return response()->json(['message' => 'Your password has been changed. You can sign in now.']);
     }
 
     // POST /api/logout
@@ -75,6 +172,14 @@ class AuthController extends Controller
         return response()->json(['user' => $this->userPayload($request->user())]);
     }
 
+    private function session(User $user, int $status = 200)
+    {
+        return response()->json([
+            'token' => $user->createToken('domexpress')->plainTextToken,
+            'user'  => $this->userPayload($user),
+        ], $status);
+    }
+
     private function userPayload(User $user): array
     {
         return [
@@ -89,46 +194,5 @@ class AuthController extends Controller
             'status'    => $user->status,
             'createdAt' => $user->created_at?->toISOString(),
         ];
-    }
-
-    // POST /api/auth/google  — sign in OR sign up with a Google access token
-    public function google(Request $request)
-    {
-        $data = $request->validate(['access_token' => ['required', 'string']]);
-
-        // 1) The token must have been issued to OUR Google client (blocks tokens made for other apps)
-        $check = Http::get('https://oauth2.googleapis.com/tokeninfo', ['access_token' => $data['access_token']]);
-        if (! $check->ok() || $check->json('aud') !== config('services.google.client_id')) {
-            return response()->json(['message' => 'Invalid Google token.'], 422);
-        }
-
-        // 2) Read the profile and require a verified email
-        $info = Http::withToken($data['access_token'])->get('https://www.googleapis.com/oauth2/v3/userinfo');
-        if (! $info->ok() || ! $info->json('email') || ! filter_var($info->json('email_verified'), FILTER_VALIDATE_BOOLEAN)) {
-            return response()->json(['message' => 'Google account has no verified email.'], 422);
-        }
-
-        $email = strtolower($info->json('email'));
-        $user  = User::where('email', $email)->first();
-        $isNew = false;
-
-        // 3) First time → sign up as a customer (random password: they sign in with Google)
-        if (! $user) {
-            $isNew = true;
-            $user = User::create([
-                'username' => $info->json('name') ?: Str::before($email, '@'),
-                'email'    => $email,
-                'phone'    => null,
-                'address'  => '',
-                'password' => Hash::make(Str::random(40)),
-                'role'     => 'customer',
-            ]);
-        }
-
-        return response()->json([
-            'token' => $user->createToken('domexpress')->plainTextToken,
-            'user'  => $this->userPayload($user),
-            'isNew' => $isNew,
-        ], $isNew ? 201 : 200);
     }
 }

@@ -4,6 +4,9 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Notification;
+use App\Models\Order;
+use App\Models\User;
+use App\Support\OrderAccess;
 use Illuminate\Http\Request;
 
 class NotificationController extends Controller
@@ -30,8 +33,7 @@ class NotificationController extends Controller
         return response()->json(['unread' => $count]);
     }
 
-    // POST /api/notifications any logged-in user may notify another user
-    // (mirrors "allow create: if isLoggedIn();" used to cross-notify customer/driver)
+    // POST /api/notifications — you may notify yourself, or someone you are actually working with
     public function store(Request $request)
     {
         $this->authorize('create', Notification::class);
@@ -43,8 +45,11 @@ class NotificationController extends Controller
             'type'  => ['nullable', 'in:success,info,pending,warning'],
         ]);
 
+        $to = User::findOrFail($data['uid']);
+        abort_unless($this->mayNotify($request->user(), $to), 403, 'You cannot send a notification to this person.');
+
         $notif = Notification::create([
-            'uid'   => $data['uid'],
+            'uid'   => $to->id,
             'title' => $data['title'],
             'body'  => $data['body'],
             'type'  => $data['type'] ?? 'info',
@@ -63,5 +68,28 @@ class NotificationController extends Controller
             ->update(['read' => true]);
 
         return response()->json(['message' => 'All marked read.']);
+    }
+
+    /**
+     *   yourself          always
+     *   admin             anyone
+     *   driver            the customer of an order they carry
+     *   branch employee   customers who have an order in their branch
+     */
+    private function mayNotify(User $by, User $to): bool
+    {
+        if ((int) $by->id === (int) $to->id || $by->isAdmin()) {
+            return true;
+        }
+
+        if ($by->isDriver()) {
+            return Order::where('driver_uid', $by->id)->where('customer_id', $to->id)->exists();
+        }
+
+        if ($by->isEmployee() && $to->isCustomer()) {
+            return OrderAccess::scope(Order::query(), $by)->where('customer_id', $to->id)->exists();
+        }
+
+        return false;
     }
 }

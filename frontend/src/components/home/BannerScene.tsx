@@ -1,6 +1,4 @@
 'use client';
-// src/components/home/FooterScene.tsx
-// Isometric animated logistics scene (warehouse, trucks, forklift, workers) — pure SVG + CSS, no images.
 import React from 'react';
 import styles from './BannerScene.module.css';
 

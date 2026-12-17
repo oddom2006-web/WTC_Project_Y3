@@ -1,24 +1,23 @@
 'use client';
-// src/components/shared/OrderParts.tsx
-// Shared order UI used by the customer, admin and employee dashboards.
-// Lives outside any page.tsx because Next.js only allows a page file to export
-// the page itself (a named export like PaymentBadge fails `next build`).
 import React from 'react';
 import { useLanguage } from '@/context/LanguageContext';
 import { StatusBadge } from '@/components/ui';
 import { fmtDateTime } from '@/lib/utils';
+import { PaymentPanel } from '@/components/PaymentPanel';
 import type { Order } from '@/types';
 import styles from '@/app/customer/customer.module.css';
 
-const PAYMENT_ICONS: Record<string, string> = { cod: '💵', qr: '📱', card: '💳' };
+const PAYMENT_ICONS: Record<string, string> = { cod: '💵', qr: '📱', card: '💳', khqr: '📱', aba: '🏦' };
 
 export function PaymentBadge({ method }: { method?: string }) {
   const { t } = useLanguage();
   if (!method) return <span style={{ color:'var(--text3)' }}>—</span>;
+  // KHQR / ABA Pay have no translation yet, so they use plain labels
+  const plain: Record<string, string> = { khqr: 'KHQR', aba: 'ABA Pay' };
   const key = method === 'cod' ? 'customer.payment.cod' : method === 'qr' ? 'customer.payment.qr' : 'customer.payment.card';
   return (
     <span style={{ display:'inline-flex', alignItems:'center', gap:6, fontSize:12, fontWeight:600, color:'var(--text2)' }}>
-      <span>{PAYMENT_ICONS[method] ?? '💰'}</span>{t(key as any)}
+      <span>{PAYMENT_ICONS[method] ?? '💰'}</span>{plain[method] ?? t(key as any)}
     </span>
   );
 }
@@ -89,6 +88,10 @@ export function OrderDetailBody({ order }: { order: Order }) {
           </div>
         ))}
       </div>
+
+      {/* Pay / collect / confirm — shows the right buttons for whoever is looking */}
+      <PaymentPanel order={order} />
+
       <div className={styles.divider} />
       <div className={styles.sectionLabel}>{t('customer.track.historyLabel')}</div>
       {(order.history ?? []).map((h, i, arr) => (

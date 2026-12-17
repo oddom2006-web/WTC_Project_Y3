@@ -13,7 +13,7 @@ class User extends Authenticatable
 
     protected $fillable = [
         'username', 'email', 'password', 'phone', 'address',
-        'role', 'vehicle', 'branch', 'status',
+        'role', 'vehicle', 'branch', 'status', 'google_id',
     ];
 
     protected $hidden = [

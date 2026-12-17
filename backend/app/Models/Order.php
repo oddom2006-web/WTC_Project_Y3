@@ -11,7 +11,7 @@ class Order extends Model
 
     protected $fillable = [
         'order_id', 'tracking_id', 'customer_id', 'customer_name', 'customer_phone',
-        'sender_name', 'receiver_name', 'phone', 'address', 'package_type', 'weight',
+        'sender_name', 'receiver_name', 'phone', 'address', 'dest_lat', 'dest_lng', 'pickup_lat', 'pickup_lng', 'package_type', 'weight',
         'branch', 'receiver_branch', 'assigned_driver', 'driver_uid', 'driver_name',
         'status', 'payment_method', 'payment_status', 'service_type',
         'distance_km', 'price', 'location_tag', 'scheduled_dispatch_at', 'created_by_role', 'created_by_uid',
@@ -21,6 +21,10 @@ class Order extends Model
     {
         return [
             'weight'      => 'float',
+            'dest_lat'    => 'float',
+            'dest_lng'    => 'float',
+            'pickup_lat'  => 'float',
+            'pickup_lng'  => 'float',
             'distance_km' => 'float',
             'price'       => 'float',
             'scheduled_dispatch_at' => 'datetime',
@@ -58,6 +62,10 @@ class Order extends Model
             'receiverName'  => $this->receiver_name,
             'phone'         => $this->phone,
             'address'       => $this->address,
+            'destLat'       => $this->dest_lat,
+            'destLng'       => $this->dest_lng,
+            'pickupLat'     => $this->pickup_lat,
+            'pickupLng'     => $this->pickup_lng,
             'packageType'   => $this->package_type,
             'weight'        => $this->weight,
             'branch'        => $this->branch,
@@ -72,7 +80,6 @@ class Order extends Model
             'distanceKm'    => $this->distance_km,
             'price'         => $this->price,
             'locationTag'   => $this->location_tag,
-            'scheduledDispatchAt' => $this->scheduled_dispatch_at?->toISOString(),
             'createdByRole' => $this->created_by_role,
             'createdByUid'  => $this->created_by_uid !== null ? (string) $this->created_by_uid : null,
             'createdAt'     => $this->created_at?->toISOString(),

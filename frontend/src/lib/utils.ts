@@ -1,5 +1,3 @@
-// src/lib/utils.ts
-
 export function fmtDate(iso?: string | null): string {
   if (!iso) return '–';
   try {
@@ -29,10 +27,10 @@ export function clsx(...classes: (string | undefined | null | false)[]): string 
 //                  onto one driver/truck run — cheaper since the trip cost is shared.
 export const PRICING = {
   direct: {
-    baseFee:  1.50,
-    perKg:    0.60,
-    perKm:    0.15,
-    minPrice: 2.00,
+    baseFee:  0,
+    perKg:    0.01,
+    perKm:    0.01,
+    minPrice: 0.01,
   },
   consolidated: {
     baseFee:  0.50,
@@ -83,7 +81,6 @@ export function calculatePrice(
   return { price: Math.round(price * 100) / 100, distanceKm: distanceKm != null ? Math.round(distanceKm * 10) / 10 : null };
 }
 
-/* Itemised version of the price, used by the public /pricing page. */
 export function priceBreakdown(
   weightKg: number,
   distanceKm: number | null,

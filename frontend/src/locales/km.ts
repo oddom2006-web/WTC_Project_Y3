@@ -1,5 +1,3 @@
-// src/locales/km.ts
-// Must contain the exact same keys as en.ts (TypeScript will error if one is missing).
 import type { TranslationKey } from './en';
 
 export const km: Record<TranslationKey, string> = {
@@ -11,35 +9,19 @@ export const km: Record<TranslationKey, string> = {
   // homepage — nav
   'homepage.nav.home':     "ទំព័រដើម",
   'homepage.nav.about':    "អំពីយើង",
-  'homepage.nav.services': "សេវាកម្ម",
   'homepage.nav.pricing':  "តម្លៃសេវា",
+  'homepage.nav.services': "សេវាកម្ម",
   'homepage.nav.features': "លក្ខណៈពិសេស",
   'homepage.nav.story':    "ប្រវត្តិយើង",
   'homepage.nav.contact':  "ទំនាក់ទំនង",
-
-  'homepage.nav.track':    "តាមដាន",
-  'homepage.track.label':        "តាមដានកញ្ចប់របស់អ្នក",
-  'homepage.track.title':        "តើកញ្ចប់របស់ខ្ញុំនៅឯណា?",
-  'homepage.track.desc':         "បញ្ចូលលេខតាមដានរបស់អ្នក ដើម្បីមើលស្ថានភាពចុងក្រោយនៃការដឹកជញ្ជូន ដោយមិនចាំបាច់ចូលគណនី។",
-  'homepage.track.placeholder':  "បញ្ចូលលេខតាមដាន (ឧ. TRK-XXXXXXXX-2026)",
-  'homepage.track.btn':          "តាមដាន",
-  'homepage.track.searching':    "កំពុងស្វែងរក…",
-  'homepage.track.notFound':     "រកមិនឃើញកញ្ចប់សម្រាប់",
-  'homepage.track.notFoundHint': "សូមពិនិត្យលេខតាមដាន ហើយព្យាយាមម្ដងទៀត។",
-  'homepage.track.error':        "ការតាមដានមិនអាចប្រើបានពេលនេះទេ។ សូមព្យាយាមម្ដងទៀតនៅពេលក្រោយ។",
-  'homepage.track.lastUpdate':   "ធ្វើបច្ចុប្បន្នភាពចុងក្រោយ",
-  'homepage.track.route':        "ផ្លូវដឹកជញ្ជូន",
-  'homepage.track.service':      "សេវាកម្ម",
-  'homepage.track.package':      "កញ្ចប់",
-  'homepage.track.history':      "ប្រវត្តិតាមដាន",
-  'homepage.track.problem':      "ការដឹកជញ្ជូននេះមានបញ្ហា។ សូមទាក់ទងមកយើងខ្ញុំ។",
+  'homepage.nav.track':    "តាមដានកញ្ចប់",
 
   // homepage — hero
   'homepage.hero.badge':        "ដៃគូដឹកជញ្ជូនដែលទុកចិត្តរបស់កម្ពុជា",
   'homepage.hero.title1':       "ទៅគ្រប់",
   'homepage.hero.title2':       "ទិសដៅ",
   'homepage.hero.desc':         "សេវាដឹកជញ្ជូនលឿន ទុកចិត្តបាន និងមានវិជ្ជាជីវៈទូទាំងកម្ពុជា។",
-  'homepage.hero.tagline':      "សេវាលឿន គិតដល់ DOM EXPRESS។",
+  'homepage.hero.tagline':      "សេវាលឿន គិតដល់ ITEA3 EXPRESS។",
   'homepage.hero.joinUs':       "ចូលរួមឥឡូវនេះ",
   'homepage.hero.bookDelivery': "កក់ការដឹកជញ្ជូន",
   'homepage.hero.branches':     "សាខា",
@@ -105,7 +87,7 @@ export const km: Record<TranslationKey, string> = {
   'homepage.gallery.g2Name': "ពិធីសម្ពោធសាខាថ្មី",
   'homepage.gallery.g3Name': "ពិធីសម្ពោធតុកតុកថ្មី",
   'homepage.gallery.g4Name': "ពិធីសម្ពោធរថយន្តថ្មី",
-  'homepage.gallery.g5Name': "ស្តុកទំនិញឃ្លាំង",
+  'homepage.gallery.g5Name': "ឃ្លាំងស្តុកទំនិញ",
   'homepage.gallery.g6Name': "ពិធីសម្ពោធឡានដឹកទំនិញថ្មី",
 
   // homepage — CTA band
@@ -146,7 +128,7 @@ export const km: Record<TranslationKey, string> = {
   'homepage.footer.privacyPolicy':  "គោលការណ៍ភាពឯកជន",
   'homepage.footer.terms':          "លក្ខខណ្ឌប្រើប្រាស់",
   'homepage.footer.ourBranches':    "សាខារបស់យើង",
-  'homepage.footer.copyright':      "© ២០២៦ DOM EXPRESS។ រក្សាសិទ្ធិគ្រប់យ៉ាងដោយ",
+  'homepage.footer.copyright':      "© ២០២៦ ITEA3 EXPRESS។ រក្សាសិទ្ធិគ្រប់យ៉ាងដោយ",
 
   // ── Nav ──
   'nav.dashboard':     'ផ្ទាំងគ្រប់គ្រង',
@@ -199,14 +181,6 @@ export const km: Record<TranslationKey, string> = {
   'auth.welcome':     'ស្វាគមន៍មកកាន់ DOM Express។ក្រុមហ៊ុមដឹកជញ្ជូនឈានមុខគេនៅកម្ពុជា។',
   'auth.loginBtnLoading':     "កំពុងចូល…",
   'auth.registerBtnLoading':  "កំពុងបង្កើតគណនី…",
-
-  'auth.backHome':          "ត្រឡប់ទៅទំព័រដើម",
-  'auth.googleSignIn':      "ចូលជាមួយ Google",
-  'auth.googleSignUp':      "ចុះឈ្មោះជាមួយ Google",
-  'auth.googleLoading':     "កំពុងភ្ជាប់ទៅ Google…",
-  'auth.or':                "ឬ",
-  'auth.googleWelcomeNew':  "បានបង្កើតគណនីជាមួយ Google!",
-  'auth.googleWelcomeBack': "សូមស្វាគមន៍ត្រឡប់មកវិញ!",
 
   // ── Toggles ──
   'toggle.lightMode': 'ពន្លឺ',
@@ -297,11 +271,6 @@ export const km: Record<TranslationKey, string> = {
   'admin.th.waiting':   "កំពុងរង់ចាំ",
   'admin.th.today':     "ថ្ងៃនេះ",
 
-  'admin.field.dispatchAt': "ថ្ងៃ និងម៉ោងដឹកចេញ",
-  'admin.hint.dispatchAt':  "កញ្ចប់ដាក់ត្រង់សាខាត្រូវដឹកចេញជាមួយគ្នាតាមម៉ោងនេះ។ អតិថិជននឹងទទួលបានដំណឹង។",
-  'admin.th.dispatch':      "ដឹកចេញ",
-  'homepage.track.dispatch': "ម៉ោងកំណត់ដឹកចេញ",
-
   // admin — buttons
   'admin.btn.view':          "មើល",
   'admin.btn.activate':      "ធ្វើឱ្យសកម្ម",
@@ -336,6 +305,10 @@ export const km: Record<TranslationKey, string> = {
   'admin.field.select':       "ជ្រើសរើស…",
   'admin.field.allBranches':  "គ្រប់សាខាទាំងអស់",
   'admin.field.selected':     "បានជ្រើសរើស",
+  'admin.field.dispatchAt': "ថ្ងៃ និងម៉ោងដឹកចេញ",
+  'admin.hint.dispatchAt':  "កញ្ចប់ដាក់ត្រង់សាខាត្រូវដឹកចេញជាមួយគ្នាតាមម៉ោងនេះ។ អតិថិជននឹងទទួលបានដំណឹង។",
+  'admin.th.dispatch':      "ដឹកចេញ",
+  'homepage.track.dispatch': "ម៉ោងកំណត់ដឹកចេញ",
 
   // admin — hint text (Assign Delivery page)
   'admin.hint.prefix':        "មានតែ",

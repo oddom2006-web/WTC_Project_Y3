@@ -1,6 +1,3 @@
-/* src/components/home/FooterRoad.module.css — 100% wide footer bar with a 3D-style road */
-
-/* ── Theme colours (dark = default, light when <html data-theme="light">) ── */
 .wrap {
   --road-top: #1b2033;   --road-bottom: #141829;
   --walk-top: #46507a;   --walk-face: #2b3354;

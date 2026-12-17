@@ -1,9 +1,3 @@
-// src/lib/api.ts
-// Thin fetch wrapper around the Laravel API. Replaces the Firebase SDK.
-// Token is kept in localStorage; a lightweight 'dom_role' cookie (unchanged
-// from the Firebase version) is still set separately so middleware.ts can
-// keep doing edge-side role checks without needing to call the API.
-
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000/api';
 
 const TOKEN_KEY = 'dom_token';

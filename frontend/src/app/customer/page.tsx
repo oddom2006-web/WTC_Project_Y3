@@ -1,9 +1,10 @@
 'use client';
-// src/app/customer/page.tsx
 import { useState, useMemo, useEffect } from 'react';
 import { useRouter }     from 'next/navigation';
 import { useAuth }       from '@/context/AuthContext';
 import { useLanguage }   from '@/context/LanguageContext';
+import { useRequireRole } from '@/lib/useRequireRole';
+import { PageLoader } from '@/components/PageLoader';
 import DashboardLayout   from '@/components/layout/DashboardLayout';
 import { StatCard, Card, Btn, Modal, EmptyState, StatusBadge, SearchBar, TableWrap, Field } from '@/components/ui';
 import { useOrders, useBranches, useNotifications } from '@/hooks';
@@ -14,6 +15,7 @@ import toast             from 'react-hot-toast';
 import type { Order, PaymentMethod, ServiceType } from '@/types';
 import styles            from './customer.module.css';
 import { PaymentBadge, PaymentStatusBadge, ServiceTypeBadge, OrderDetailBody } from '@/components/shared/OrderParts';
+import { CreateSection } from '@/components/shared/CreateOrderSection';
 
 type T = ReturnType<typeof useLanguage>['t'];
 
@@ -29,20 +31,13 @@ function getNav(t: T) {
 }
 
 export default function CustomerDashboard() {
-  const { user, logout }   = useAuth();
+  const user = useRequireRole('customer');
   const router             = useRouter();
   const { t }              = useLanguage();
   const [section, setSection] = useState('dashboard');
   const [detailOrder, setDetailOrder] = useState<Order | null>(null);
 
-  // Redirect if not customer
-  useEffect(() => {
-    if (user && user.role !== 'customer') {
-      router.replace(user.role === 'admin' ? '/admin' : '/driver');
-    }
-  }, [user, router]);
-
-  if (!user) return null;
+  if (!user) return <PageLoader />;
 
   const NAV = getNav(t);
 
@@ -120,203 +115,6 @@ function DashSection({ uid, onView, onNew }: { uid:string; onView:(o:Order)=>voi
             </tbody>
           </table>
         </TableWrap>
-      </Card>
-    </div>
-  );
-}
-
-/* ── CREATE ORDER ── */
-function CreateSection({ uid, username, onDone }: { uid:string; username:string; onDone:()=>void }) {
-  const { t } = useLanguage();
-  const { branches } = useBranches();
-  const [loading, setLoading] = useState(false);
-  const [form, setForm] = useState({
-    senderName:'', receiverName:'', phone:'', address:'',
-    packageType:'Document', weight:'0.5', branch:'', receiverBranch:'',
-  });
-  const [payment, setPayment] = useState<PaymentMethod>('cod');
-  const [serviceType, setServiceType] = useState<ServiceType>('direct');
-  const set = (k: string, v: string) => setForm(p => ({ ...p, [k]: v }));
-
-  useEffect(() => { set('senderName', username); }, [username]);
-
-  const fromBranch = branches.find(b => b.name === form.branch);
-  const toBranch   = branches.find(b => b.name === form.receiverBranch);
-  const weightNum  = parseFloat(form.weight) || 0;
-  const { price, distanceKm } = useMemo(
-    () => calculatePrice(weightNum, fromBranch, toBranch, serviceType),
-    [weightNum, fromBranch, toBranch, serviceType]
-  );
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!form.branch)         { toast.error('Please select a sender branch'); return; }
-    if (!form.receiverBranch) { toast.error('Please select a receiver branch'); return; }
-    setLoading(true);
-    try {
-      const { orderId, trackingId } = await fs.genOrderId();
-      const order = {
-        orderId, trackingId,
-        customerId: uid, customerName: username,
-        senderName: form.senderName, receiverName: form.receiverName,
-        phone: form.phone, address: form.address,
-        packageType: form.packageType, weight: weightNum,
-        branch: form.branch, receiverBranch: form.receiverBranch,
-        serviceType,
-        distanceKm: distanceKm ?? undefined, price,
-        assignedDriver: null, driverName: null, driverUid: null,
-        status: 'pending' as const,
-        paymentMethod: payment,
-        paymentStatus: 'unpaid' as const,
-        createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
-        history: [{ status: 'pending' as const, time: new Date().toISOString(), note: 'Order created' }],
-      };
-      await fs.createOrder(order);
-      await fs.addNotification(uid, 'Order Created', `Your order ${orderId} is awaiting approval.`, 'pending');
-      toast.success(`Order ${orderId} created! Tracking: ${trackingId}`);
-      onDone();
-    } catch (err: any) {
-      toast.error('Failed: ' + err.message);
-    } finally { setLoading(false); }
-  }
-
-  const SERVICE_OPTIONS: { id: ServiceType; icon: string; label: string; desc: string }[] = [
-    { id: 'direct',       icon: '🚀', label: t('customer.service.direct'),       desc: t('customer.service.directDesc')       },
-    { id: 'consolidated', icon: '🏢', label: t('customer.service.consolidated'), desc: t('customer.service.consolidatedDesc') },
-  ];
-
-  const PAYMENT_OPTIONS: { id: PaymentMethod; icon: string; label: string; desc: string }[] = [
-    { id: 'cod',  icon: '💵', label: t('customer.payment.cod'),  desc: t('customer.payment.codDesc')  },
-    { id: 'qr',   icon: '📱', label: t('customer.payment.qr'),   desc: t('customer.payment.qrDesc')   },
-    { id: 'card', icon: '💳', label: t('customer.payment.card'), desc: t('customer.payment.cardDesc') },
-  ];
-
-  return (
-    <div className={styles.formCard}>
-      <Card title={`📦 ${t('customer.card.newDeliveryOrder')}`}>
-        <form onSubmit={handleSubmit} className={styles.formGrid}>
-          {/* Service type — decide this first, since it affects price */}
-          <div className={styles.colSpan2}>
-            <label className={styles.fieldLabel} style={{ display:'block', marginBottom:8 }}>{t('customer.service.title')}</label>
-            <div style={{ display:'grid', gridTemplateColumns:'repeat(2, 1fr)', gap:10 }}>
-              {SERVICE_OPTIONS.map(opt => (
-                <button
-                  type="button"
-                  key={opt.id}
-                  onClick={() => setServiceType(opt.id)}
-                  style={{
-                    textAlign:'left', cursor:'pointer', borderRadius:10, padding:'14px 16px',
-                    border: serviceType === opt.id ? '2px solid var(--accent)' : '1px solid var(--border2)',
-                    background: serviceType === opt.id ? 'var(--accent-dim)' : 'var(--bg3)',
-                    transition:'all .15s',
-                  }}
-                >
-                  <div style={{ fontSize:22, marginBottom:4 }}>{opt.icon}</div>
-                  <div style={{ fontWeight:700, fontSize:14, color:'var(--text)' }}>{opt.label}</div>
-                  <div style={{ fontSize:12, color:'var(--text3)', marginTop:3 }}>{opt.desc}</div>
-                </button>
-              ))}
-            </div>
-            {serviceType === 'consolidated' && (
-              <p className={styles.hint} style={{ marginTop:8 }}>📌 {t('customer.service.consolidatedNote')}</p>
-            )}
-          </div>
-
-          <Field label={t('customer.field.senderName')}><input className={styles.input} value={form.senderName} onChange={e=>set('senderName',e.target.value)} required /></Field>
-          <Field label={t('admin.field.receiverName')}><input className={styles.input} placeholder="Recipient's name" value={form.receiverName} onChange={e=>set('receiverName',e.target.value)} required /></Field>
-          <Field label={t('customer.field.receiverPhone')}><input className={styles.input} placeholder="+855 xx xxx xxxx" value={form.phone} onChange={e=>set('phone',e.target.value)} required /></Field>
-          <Field label={t('customer.field.senderBranch')}>
-            <select className={styles.input} value={form.branch} onChange={e=>set('branch',e.target.value)}>
-              <option value="">{t('customer.field.selectBranch')}</option>
-              {branches.map(b => <option key={b.id} value={b.name}>{b.name}</option>)}
-            </select>
-          </Field>
-          <Field label={t('customer.field.receiverBranch')}>
-            <select className={styles.input} value={form.receiverBranch} onChange={e=>set('receiverBranch',e.target.value)}>
-              <option value="">{t('customer.field.selectBranch')}</option>
-              {branches.map(b => <option key={b.id} value={b.name}>{b.name}</option>)}
-            </select>
-          </Field>
-          <div className={styles.colSpan2}>
-            <Field label={t('customer.field.deliveryAddress')}><input className={styles.input} placeholder="Full delivery address" value={form.address} onChange={e=>set('address',e.target.value)} required /></Field>
-          </div>
-          <Field label={t('admin.field.packageType')}>
-            <select className={styles.input} value={form.packageType} onChange={e=>set('packageType',e.target.value)}>
-              {['Document','Electronics','Clothing','Food','Medicine','Other'].map(ty=><option key={ty}>{ty}</option>)}
-            </select>
-          </Field>
-          <Field label={t('customer.field.weight')}><input className={styles.input} type="number" step="0.1" min="0.1" value={form.weight} onChange={e=>set('weight',e.target.value)} required /></Field>
-
-          {/* Live price estimate */}
-          <div className={styles.colSpan2}>
-            <div style={{
-              display:'flex', alignItems:'center', justifyContent:'space-between',
-              padding:'14px 18px', borderRadius:10, background:'var(--accent-dim)', border:'1px solid rgba(240,165,0,.3)',
-            }}>
-              <div>
-                <div style={{ fontSize:12, color:'var(--text2)' }}>{t('customer.price.estimated')} — {serviceType === 'direct' ? t('customer.service.direct') : t('customer.service.consolidated')}</div>
-                <div style={{ fontSize:12, color:'var(--text3)', marginTop:2 }}>
-                  {weightNum} kg{distanceKm != null ? ` · ${distanceKm} km` : ''}
-                  {distanceKm == null && form.branch && form.receiverBranch ? ` · ${t('customer.price.distanceUnavailable')}` : ''}
-                </div>
-              </div>
-              <div style={{ fontSize:26, fontWeight:800, color:'var(--accent)' }}>${price.toFixed(2)}</div>
-            </div>
-          </div>
-
-          <div className={styles.colSpan2}>
-            <label className={styles.fieldLabel} style={{ display:'block', marginBottom:8 }}>{t('customer.payment.title')}</label>
-            <div style={{ display:'grid', gridTemplateColumns:'repeat(3, 1fr)', gap:10 }}>
-              {PAYMENT_OPTIONS.map(opt => (
-                <button
-                  type="button"
-                  key={opt.id}
-                  onClick={() => setPayment(opt.id)}
-                  style={{
-                    textAlign:'left', cursor:'pointer', borderRadius:10, padding:'12px 14px',
-                    border: payment === opt.id ? '2px solid var(--accent)' : '1px solid var(--border2)',
-                    background: payment === opt.id ? 'var(--accent-dim)' : 'var(--bg3)',
-                    transition:'all .15s',
-                  }}
-                >
-                  <div style={{ fontSize:20, marginBottom:4 }}>{opt.icon}</div>
-                  <div style={{ fontWeight:600, fontSize:13, color:'var(--text)' }}>{opt.label}</div>
-                  <div style={{ fontSize:11, color:'var(--text3)', marginTop:2 }}>{opt.desc}</div>
-                </button>
-              ))}
-            </div>
-
-            {payment === 'cod' && (
-              <div style={{ marginTop:12, padding:'12px 16px', borderRadius:10, background:'var(--bg3)', border:'1px solid var(--border2)', fontSize:12, color:'var(--text2)' }}>
-                {t('customer.payment.codAmountPrefix')} <strong style={{ color:'var(--accent)' }}>${price.toFixed(2)}</strong> {t('customer.payment.codAmountSuffix')}
-              </div>
-            )}
-            {payment === 'qr' && (
-              <div style={{ marginTop:12, padding:16, borderRadius:10, background:'var(--bg3)', border:'1px solid var(--border2)', display:'flex', gap:16, alignItems:'center' }}>
-                <img
-                  src="/assets/images/payment-qr.png"
-                  alt="Payment QR code"
-                  style={{ width:120, height:120, borderRadius:8, background:'#fff', objectFit:'contain' }}
-                  onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }}
-                />
-                <div>
-                  <div style={{ fontSize:13, color:'var(--text)', fontWeight:700, marginBottom:4 }}>{t('customer.payment.qrAmountPrefix')} ${price.toFixed(2)}</div>
-                  <div style={{ fontSize:12, color:'var(--text2)' }}>{t('customer.payment.qrInstructions')}</div>
-                </div>
-              </div>
-            )}
-            {payment === 'card' && (
-              <div style={{ marginTop:12, padding:'12px 16px', borderRadius:10, background:'var(--bg3)', border:'1px solid var(--border2)', fontSize:12, color:'var(--text2)' }}>
-                <div style={{ fontSize:13, color:'var(--text)', fontWeight:700, marginBottom:4 }}>{t('customer.payment.cardAmountPrefix')} ${price.toFixed(2)}</div>
-                {t('customer.payment.cardNote')}
-              </div>
-            )}
-          </div>
-
-          <div className={styles.colSpan2}>
-            <Btn loading={loading} style={{ width:'100%' }}>🚀 {t('customer.btn.submitOrder')} — ${price.toFixed(2)}</Btn>
-          </div>
-        </form>
       </Card>
     </div>
   );
@@ -423,7 +221,7 @@ function TrackSection() {
               <>
                 <div className={styles.divider} />
                 <div className={styles.sectionLabel}>📍 Live location</div>
-                <LiveTrackMap orderId={order.orderId} />
+                <LiveTrackMap order={order} />
               </>
             )}
 

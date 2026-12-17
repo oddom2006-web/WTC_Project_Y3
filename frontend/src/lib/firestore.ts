@@ -1,9 +1,5 @@
-// src/lib/firestore.ts
-// Same exported function names/signatures as the Firebase version — every
-// hook in src/hooks/index.ts and every page keeps working unchanged.
-// Internally these now call the Laravel API instead of Firestore.
-import { api, ApiError } from './api';
 import type { User, Order, Branch, Notification, OrderStatus } from '@/types';
+import { api, ApiError } from './api';
 
 // ── ORDERS ────────────────────────────────────────────────────────────────────
 
@@ -168,6 +164,124 @@ export async function getOrderLocation(orderId: string): Promise<LiveLocation | 
     `/orders/${encodeURIComponent(orderId)}/location`
   );
   return location;
+}
+
+// ── ADMIN LIVE MAP ────────────────────────────────────────────────────────────
+
+export interface DriverOnMap {
+  uid:       string;
+  username:  string;
+  branch?:   string | null;
+  status?:   string | null;
+  lat:       number | null;
+  lng:       number | null;
+  heading:   number | null;
+  updatedAt: string | null;
+  orders: {
+    orderId: string; status: string; receiverName: string; address: string;
+    destLat: number | null; destLng: number | null;
+  }[];
+}
+
+// Every driver with last known position + the orders they're carrying (admin/employee only).
+export async function getDriverLocations(): Promise<DriverOnMap[]> {
+  const { drivers } = await api<{ drivers: DriverOnMap[] }>('/driver-locations');
+  return drivers;
+}
+
+// ── ROAD ROUTE + ETA ──────────────────────────────────────────────────────────
+
+export interface RouteInfo {
+  distanceM: number;               // metres by road
+  durationS: number;               // raw driving time from the routing engine
+  etaS:      number;               // durationS stretched for real traffic — use this for ETA
+  geometry:  [number, number][];   // [lat, lng] points of the road route
+  fetchedAt: number;               // Date.now() when received (arrival = fetchedAt + etaS * 1000)
+}
+
+// Road route between two points, via the API's /route proxy (OSRM). Throws if the
+// routing service is down — callers fall back to a straight line.
+export async function getRoute(
+  from: { lat: number; lng: number }, to: { lat: number; lng: number }
+): Promise<RouteInfo> {
+  const q = `from=${from.lat},${from.lng}&to=${to.lat},${to.lng}`;
+  const r = await api<Omit<RouteInfo, 'fetchedAt'>>(`/route?${q}`);
+  return { ...r, fetchedAt: Date.now() };
+}
+
+
+// ── PRICE QUOTE ───────────────────────────────────────────────────────────────
+
+export interface Quote {
+  price:       number;
+  distanceKm:  number | null;
+  basis:       'road' | 'estimated' | 'none';   // road = real routing distance; estimated = straight line x factor
+  directPrice: number | null;                   // branch drop-off only: what direct delivery would cost for the same trip
+}
+
+// Price preview for the order form. The server recomputes the real price when the order is created.
+export async function getQuote(p: {
+  serviceType: 'direct' | 'consolidated'; weight: number;
+  fromLat?: number; fromLng?: number; toLat?: number; toLng?: number;   // direct: pick-up pin -> delivery pin
+  branch?: string; receiverBranch?: string;                             // branch drop-off: by branch name
+}): Promise<Quote> {
+  return api<Quote>('/quote', { method: 'POST', body: p });
+}
+
+// ── PAYMENTS ──────────────────────────────────────────────────────────────────
+// The server is the only thing that can mark an order paid. These just call it.
+
+export interface PaymentInfo {
+  id:        string;
+  orderId:   string;
+  method:    'cash' | 'qr_manual' | 'khqr' | 'aba' | 'override';
+  provider:  'bakong' | 'payway' | null;
+  status:    'pending' | 'paid' | 'failed' | 'expired' | 'voided';
+  amount:    number;
+  currency:  string;
+  reference: string | null;
+  qrString:  string | null;      // only while pending — the QR the payer scans
+  deeplink:  string | null;      // ABA Mobile deeplink (only while pending)
+  expiresAt: string | null;
+  paidAt:    string | null;
+  collectedByName: string | null;
+  note:      string | null;
+  createdAt: string;
+}
+
+export interface PaymentConfig { bakong: boolean; aba: boolean; currency: string }
+
+// Which online methods the server has switched on (hide the rest in the UI)
+export async function getPaymentConfig(): Promise<PaymentConfig> {
+  return api<PaymentConfig>('/payments/config');
+}
+
+export async function getOrderPayments(orderId: string): Promise<PaymentInfo[]> {
+  const { payments } = await api<{ payments: PaymentInfo[] }>(`/orders/${encodeURIComponent(orderId)}/payments`);
+  return payments;
+}
+
+// Creates (or re-shows) the QR for a KHQR / ABA payment
+export async function startOnlinePayment(orderId: string, provider: 'bakong' | 'aba'): Promise<PaymentInfo> {
+  const { payment } = await api<{ payment: PaymentInfo }>(`/orders/${encodeURIComponent(orderId)}/payments/online`, { method: 'POST', body: { provider } });
+  return payment;
+}
+
+// Current state of one payment (the server re-checks the bank if it is still pending)
+export async function getPayment(id: string): Promise<PaymentInfo> {
+  const { payment } = await api<{ payment: PaymentInfo }>(`/payments/${encodeURIComponent(id)}`);
+  return payment;
+}
+
+// Driver / branch employee / admin confirms the money was handed over
+export async function collectPayment(orderId: string, body: { method: 'cash' | 'qr_manual'; reference?: string; note?: string }): Promise<PaymentInfo> {
+  const { payment } = await api<{ payment: PaymentInfo }>(`/orders/${encodeURIComponent(orderId)}/payments/collect`, { method: 'POST', body });
+  return payment;
+}
+
+// Admin correction — a reason is mandatory and ends up in the order history
+export async function overridePayment(orderId: string, paid: boolean, reason: string): Promise<void> {
+  await api(`/orders/${encodeURIComponent(orderId)}/payments/override`, { method: 'POST', body: { paid, reason } });
 }
 
 // ── PUBLIC TRACKING ───────────────────────────────

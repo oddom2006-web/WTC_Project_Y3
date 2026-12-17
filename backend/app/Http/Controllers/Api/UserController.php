@@ -9,23 +9,29 @@ use Illuminate\Support\Facades\Hash;
 
 class UserController extends Controller
 {
-    // GET /api/users?role=driver  — replaces getUsersByRole()
+    // GET /api/users?role=driver
+    //   admin    → anyone
+    //   employee → customers only (to pick one for a walk-in order); the role filter is ignored
+    //   others   → 403
     public function index(Request $request)
     {
         $this->authorize('viewAny', User::class);
 
+        $actor = $request->user();
         $query = User::query();
 
-        if ($request->filled('role')) {
+        if ($actor->isEmployee()) {
+            $query->where('role', 'customer');
+        } elseif ($request->filled('role')) {
             $query->where('role', $request->string('role'));
         }
 
         return response()->json([
-            'users' => $query->get()->map(fn ($u) => $this->payload($u)),
+            'users' => $query->get()->map(fn (User $u) => $this->payload($u))->values(),
         ]);
     }
 
-    // GET /api/users/{user}  — replaces getUser()
+    // GET /api/users/{user}
     public function show(User $user)
     {
         $this->authorize('view', $user);
@@ -33,10 +39,12 @@ class UserController extends Controller
         return response()->json(['user' => $this->payload($user)]);
     }
 
-    // PATCH /api/users/{user}  — replaces updateUser()
+    // PATCH /api/users/{user}
     public function update(Request $request, User $user)
     {
         $this->authorize('update', $user);
+
+        $actor = $request->user();
 
         $data = $request->validate([
             'username' => ['sometimes', 'string', 'max:255'],
@@ -45,12 +53,19 @@ class UserController extends Controller
             'vehicle'  => ['sometimes', 'nullable', 'string', 'max:255'],
             'branch'   => ['sometimes', 'nullable', 'string', 'max:255'],
             'status'   => ['sometimes', 'nullable', 'in:active,inactive'],
-            // only an admin may change someone's role
             'role'     => ['sometimes', 'in:admin,driver,customer,employee'],
         ]);
 
-        if (isset($data['role']) && ! $request->user()->isAdmin()) {
-            unset($data['role']);
+        if (! $actor->isAdmin()) {
+            // Everyone may edit their own contact details (a driver also their vehicle). Who someone is,
+            // which branch they work in and whether they are active is decided by an admin — a branch
+            // employee who could change their own branch would see another branch's parcels.
+            $data = array_intersect_key($data, array_flip(['username', 'phone', 'address', 'vehicle']));
+            if (! $user->isDriver()) {
+                unset($data['vehicle']);
+            }
+        } elseif ((int) $actor->id === (int) $user->id) {
+            unset($data['role']); // an admin cannot demote themselves by accident
         }
 
         $user->update($data);
@@ -58,8 +73,7 @@ class UserController extends Controller
         return response()->json(['user' => $this->payload($user->fresh())]);
     }
 
-    // POST /api/users  — admin-only: "Add Driver" / "Add Employee" (replaces the
-    // Firebase-Admin-SDK style account creation the README describes)
+    // POST /api/users  — admin only: "Add Driver" / "Add Employee"
     public function store(Request $request)
     {
         $this->authorize('create', User::class);
@@ -67,7 +81,7 @@ class UserController extends Controller
         $data = $request->validate([
             'username' => ['required', 'string', 'max:255'],
             'email'    => ['required', 'email', 'unique:users,email'],
-            'password' => ['required', 'string', 'min:6'],
+            'password' => ['required', 'string', 'min:8'],
             'phone'    => ['nullable', 'string', 'max:50'],
             'role'     => ['required', 'in:admin,driver,customer,employee'],
             'vehicle'  => ['nullable', 'string', 'max:255'],
@@ -83,7 +97,7 @@ class UserController extends Controller
         return response()->json(['user' => $this->payload($user)], 201);
     }
 
-    // DELETE /api/users/{user}  — admin-only
+    // DELETE /api/users/{user}  — admin only, never yourself
     public function destroy(User $user)
     {
         $this->authorize('delete', $user);

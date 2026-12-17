@@ -1,6 +1,3 @@
-/* src/components/home/FooterScene.module.css — animated isometric scene (replaces the About banner) */
-
-/* ── Theme colours (dark = default, light when <html data-theme="light">) ── */
 .wrap {
   --ground-top: #1f2744;  --ground-l: #161c33;  --ground-r: #11162b;
   --road: #2b2f40;        --road-line: rgba(255,255,255,.65);

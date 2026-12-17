@@ -1,11 +1,6 @@
 'use client';
-// src/components/home/FooterRoad.tsx
-// Full-width footer bottom bar: the copyright text sits over a 3D-style skyline,
-// with a two-lane road below where motorbikes, a car and a delivery van drive back and forth.
 import React from 'react';
 import styles from './FooterRoad.module.css';
-
-/* ───────────── VEHICLES (pseudo-3D: side face + top face + front face) ───────────── */
 
 // Delivery motorbike with a 3D box on the back. Faces right.
 function Bike({ box = '#f4872c', boxTop = '#ffb04a', boxSide = '#d4691f', shirt = '#2f9e78' }:

@@ -15,12 +15,6 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => \App\Http\Middleware\EnsureRole::class,
         ]);
-        
-        $middleware->redirectGuestsTo(
-        fn ($request) => $request->is('api/*')
-            ? null
-            : route('login')
-        );
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Unauthenticated API calls get a JSON 401 instead of a redirect to a

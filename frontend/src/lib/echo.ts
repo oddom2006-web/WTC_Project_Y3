@@ -1,9 +1,3 @@
-// src/lib/echo.ts
-// Laravel Echo, wired to Reverb (self-hosted WebSocket server, Pusher-protocol
-// compatible). Private channels are authorized via our own /api/broadcasting/auth
-// route, with the Sanctum Bearer token attached manually — we don't use
-// Sanctum's cookie/SPA mode (see AuthContext.tsx), so Echo's default
-// cookie-based authorizer wouldn't carry our auth.
 import Echo from 'laravel-echo';
 import Pusher from 'pusher-js';
 import { getToken } from './api';

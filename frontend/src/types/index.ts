@@ -14,7 +14,7 @@ export type OrderStatus =
   | 'failed'
   | 'rejected';
 
-export type PaymentMethod = 'cod' | 'qr' | 'card';
+export type PaymentMethod = 'cod' | 'qr' | 'card' | 'khqr' | 'aba';
 export type PaymentStatus = 'unpaid' | 'paid';
 export type ServiceType   = 'direct' | 'consolidated';
 
@@ -48,6 +48,10 @@ export interface Order {
   receiverName:   string;
   phone:          string;
   address:        string;
+  destLat?:       number | null;   // delivery point (customer's pin, or the receiver branch)
+  destLng?:       number | null;
+  pickupLat?:     number | null;   // pick-up point (sender's pin, or the drop-off branch)
+  pickupLng?:     number | null;
   packageType:    string;
   weight:         number;
   branch:         string;
@@ -67,7 +71,7 @@ export interface Order {
   createdAt:      string;
   updatedAt:      string;
   history:        HistoryEntry[];
-    scheduledDispatchAt?: string | null;   // planned departure of a Branch Drop-off batch (set by admin)
+  scheduledDispatchAt?: string | null; 
 }
 
 export interface Branch {
@@ -105,6 +109,8 @@ export const PAYMENT_LABELS: Record<PaymentMethod, string> = {
   cod:  'Cash on Delivery',
   qr:   'QR / Bank Transfer',
   card: 'Card',
+  khqr: 'KHQR',
+  aba:  'ABA Pay',
 };
 
 export const SERVICE_TYPE_LABELS: Record<ServiceType, string> = {
