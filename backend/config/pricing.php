@@ -26,8 +26,8 @@ return [
     // branches, so the trip cost is shared — always cheaper.
     'consolidated' => [
         'base_fee'  => 0.50,
-        'per_kg'    => 0.35,
-        'per_km'    => 0.05,
+        'per_kg'    => 0.05,
+        'per_km'    => 0.01,
         'min_price' => 1.00,
     ],
 

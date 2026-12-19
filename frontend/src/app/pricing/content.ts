@@ -1,4 +1,3 @@
-// src/app/pricing/content.ts — texts for the public pricing page (en / km / ch)
 import type { Lang } from '@/context/LanguageContext';
 
 export interface PricingText {

@@ -1,5 +1,4 @@
 'use client';
-// src/app/pricing/page.tsx — public page (no login): how delivery prices are calculated
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useLanguage } from '@/context/LanguageContext';

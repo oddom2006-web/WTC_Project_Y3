@@ -27,15 +27,15 @@ export function clsx(...classes: (string | undefined | null | false)[]): string 
 //                  onto one driver/truck run — cheaper since the trip cost is shared.
 export const PRICING = {
   direct: {
-    baseFee:  0,
-    perKg:    0.01,
-    perKm:    0.01,
-    minPrice: 0.01,
+    baseFee:  1.50,
+    perKg:    0.60,
+    perKm:    0.15,
+    minPrice: 2.00,
   },
   consolidated: {
     baseFee:  0.50,
-    perKg:    0.35,
-    perKm:    0.05,
+    perKg:    0.05,
+    perKm:    0.01,
     minPrice: 1.00,
   },
 };
