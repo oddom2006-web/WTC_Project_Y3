@@ -1,5 +1,3 @@
-// src/hooks/index.ts
-// All React hooks that wrap Firestore calls
 'use client';
 import { useState, useEffect, useCallback } from 'react';
 import * as fs from '@/lib/firestore';

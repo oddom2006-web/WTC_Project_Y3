@@ -1,10 +1,12 @@
 'use client';
-
 import Image from "next/image";
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { ThemeToggle, LanguageToggle } from '@/components/ui/Toggles';
 import { useLanguage } from '@/context/LanguageContext';
+import { PublicTracker } from '@/components/PublicTracker';
+import FooterScene from '@/components/home/BannerScene';
+import FooterRoad from '@/components/home/FooterRoad';
 
 const BOOK_FORM = 'https://forms.gle/V8r7aFGMhThujFmJ8';
 
@@ -15,9 +17,11 @@ function getNavLinks(t: T) {
     { href: '#home',       label: t('homepage.nav.home')     },
     { href: '#about',      label: t('homepage.nav.about')    },
     { href: '#services',   label: t('homepage.nav.services') },
+    { href: '/pricing',    label: t('homepage.nav.pricing')  },
     { href: '#estimation', label: t('homepage.nav.features') },
     { href: '#owner',      label: t('homepage.nav.story')    },
     { href: '#contact',    label: t('homepage.nav.contact')  },
+    { href: '#track',      label: t('homepage.nav.track') },
   ];
 }
 
@@ -253,17 +257,12 @@ export default function HomePage() {
             </div>
           </div>
         </section>
-
+        <PublicTracker asSection />
         {/* ABOUT */}
         <section className="section" id="about">
           <div className="container about-grid">
             <div className="about-img-wrap reveal">
-              <img
-                src="/assets/images/about-banner.jpe"
-                alt="ITEA3 EXPRESS operations"
-                className="about-img"
-                onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }}
-              />
+              <FooterScene/>
               <div className="about-badge">
                 <div className="about-badge-num">10+</div>
                 <div className="about-badge-lbl">{t('homepage.about.yearsExp')}</div>
@@ -384,7 +383,7 @@ export default function HomePage() {
             </div>
             <div className="cta-actions">
               <a href={BOOK_FORM} target="_blank" rel="noreferrer" className="btn-cta-dark">{t('homepage.cta.bookNow')}</a>
-              <a href="tel:+85587327406" className="btn-cta-ghost">📞 087 327 406</a>
+              <a href="tel:+85587327406" className="btn-cta-ghost"> <img src="assets/images/mobile.png" alt="Icon Phone" width="18" height="18" /> 087 327 406</a>
             </div>
           </div>
         </div>
@@ -398,9 +397,7 @@ export default function HomePage() {
             <div className="contact-grid">
               <div className="contact-info">
                 <div className="contact-item reveal">
-                  <div className="contact-item-icon">
-                    <img src="assets/icons/googleMaps.svg" alt="Icon Google Map" width="18" height="18" />
-                  </div>
+                  <div className="contact-item-icon"> <img src="assets/icons/googleMaps.svg" alt="Icon Google Map" width="18" height="18" /></div>
                   <div>
                     <div className="contact-item-label">{t('homepage.contact.address')}</div>
                     <div className="contact-item-val">
@@ -409,9 +406,7 @@ export default function HomePage() {
                   </div>
                 </div>
                 <div className="contact-item reveal">
-                  <div className="contact-item-icon">
-                    <img src="assets/images/mobile.png" alt="Icon Phone" width="18" height="18" />
-                  </div>
+                  <div className="contact-item-icon"><img src="assets/images/mobile.png" alt="Icon Phone" width="18" height="18" /></div>
                   <div>
                     <div className="contact-item-label">{t('homepage.contact.phone')}</div>
                     <div className="contact-item-val">
@@ -422,9 +417,7 @@ export default function HomePage() {
                   </div>
                 </div>
                 <div className="contact-item reveal">
-                  <div className="contact-item-icon">
-                    <img src="assets/icons/gmail.svg" alt="Icon Gmail" width="18" height="18" />
-                  </div>
+                  <div className="contact-item-icon"><img src="assets/icons/gmail.svg" alt="Icon Gmail" width="18" height="18" /></div>
                   <div>
                     <div className="contact-item-label">{t('homepage.contact.email')}</div>
                     <div className="contact-item-val">
@@ -509,16 +502,16 @@ export default function HomePage() {
                 {t('homepage.footer.desc')}
               </p>
               <div className="footer-social">
-                <a href="https://www.facebook.com/share/1PS8aCXgcc/?mibextid=wwXIfr" target="_blank" rel="noreferrer" className="social-btn" title="Facebook">
+                <a href="https://www.facebook.com/share/1PS8aCXgcc/?mibextid=wwXIfr" target="_blank" rel="noreferrer" className="footer-social-link" title="Facebook">
                   <img src="assets/icons/facebook-icon.svg" alt="Icon Facebook" width="18" height="18" />
                 </a>
-                <a href="https://www.instagram.com/oddom2022" target="_blank" rel="noreferrer" className="social-btn" title="Instagram">
+                <a href="https://www.instagram.com/oddom2022" target="_blank" rel="noreferrer" className="footer-social-link" title="Instagram">
                   <img src="assets/icons/instagram-icon.svg" alt="Icon Instagram" width="18" height="18"  />
                 </a>
-                <a href="https://youtube.com/@kh_empire_era" target="_blank" rel="noreferrer" className="social-btn" title="YouTube">
+                <a href="https://youtube.com/@kh_empire_era" target="_blank" rel="noreferrer" className="footer-social-link" title="YouTube">
                   <img src="assets/icons/youtube.svg" alt="Icon Youtube" width="18" height="18" />
                 </a>
-                <a href="https://t.me/+xwsm9tXgukdhYzg1" target="_blank" rel="noreferrer" className="social-btn" title="Telegram">
+                <a href="https://t.me/+xwsm9tXgukdhYzg1" target="_blank" rel="noreferrer" className="footer-social-link" title="Telegram">
                   <img src="assets/icons/telegram.svg" alt="Icon Telegram" width="18" height="18" />
                 </a>
               </div>
@@ -544,21 +537,20 @@ export default function HomePage() {
             <div className="footer-links">
               <div className="footer-links-title">{t('homepage.footer.ourBranches')}</div>
               {BRANCHES.map(b => (
-                <span key={b} className="footer-branch">📍 {b}</span>
+                <span key={b} className="footer-branch"><img src="assets/icons/googleMaps.svg" alt="Icon Google Map" width="18" height="18" />{b}</span>
               ))}
             </div>
           </div>
 
-          <div className="footer-bottom">
-            <p className="footer-copy">{t('homepage.footer.copyright')} <a href="#">@ITEA3 EXPRESS</a></p>
-            <p className="footer-copy">+855 87 327 406 · +855 15 318 880 . +855 95 542 956 · ITEA3@gmail.com</p>
-          </div>
+          <FooterRoad>
+          <p className="footer-copy">{t('homepage.footer.copyright')} <a href="#">@ITEA3 EXPRESS</a></p>
+          <p className="footer-copy">+855 87 327 406 · +855 15 318 880 . +855 95 542 956 · ITEA3@gmail.com</p>
+        </FooterRoad>
         </div>
+        
       </footer>
 
-      <a href="#home" className={`back-top ${backTop ? 'visible' : ''}`} aria-label="Back to top">
-        <img src="assets/images/arrows.png" alt="Icon Back To Top" width="18" height="18" />
-      </a>
+      <a href="#home" className={`back-top ${backTop ? 'visible' : ''}`} aria-label="Back to top"><img src="assets/images/arrows.png" alt="Icon Back To Top" width="18" height="18" /></a>
     </div>
   );
 }

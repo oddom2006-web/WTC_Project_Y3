@@ -1,6 +1,3 @@
-// src/locales/en.ts
-// Add new keys here as you translate more of the app.
-// Keep this file the "source of truth" — km.ts must mirror every key.
 export const en = {
 // Homepage
   'homepage.platform':    "LOGISTICS PLATFORM",
@@ -11,9 +8,11 @@ export const en = {
   'homepage.nav.home':     "Home",
   'homepage.nav.about':    "About",
   'homepage.nav.services': "Services",
+  'homepage.nav.pricing':  "Pricing",
   'homepage.nav.features': "Features",
   'homepage.nav.story':    "Our Story",
   'homepage.nav.contact':  "Contact",
+  'homepage.nav.track':    "Track Package",
 
   // Homepage — hero
   'homepage.hero.badge':        "Cambodia's Trusted Logistics Partner",
@@ -49,7 +48,7 @@ export const en = {
   // Homepage — services
   'homepage.services.label':   "Our Services",
   'homepage.services.title':   "TRUSTED FOR OUR SERVICES",
-  'homepage.services.text':    "At ITEA3 EXPRESS, trust isn't just earned — it's delivered with every parcel. Speed, safety, and sincerity right to your doorstep.",
+  'homepage.services.text':    "At DOM EXPRESS, trust isn't just earned — it's delivered with every parcel. Speed, safety, and sincerity right to your doorstep.",
   'homepage.services.s1Title': "Truck Load (FTL)",
   'homepage.services.s1Desc':  "The whole truck booked for one customer — faster, safer, direct from pickup to drop without stops.",
   'homepage.services.s2Title': "Partial Load (LTL)",
@@ -66,7 +65,7 @@ export const en = {
   // Homepage — features
   'homepage.features.label':    "Estimation",
   'homepage.features.title':    "A WIDE RANGE OF SOLUTIONS",
-  'homepage.features.text':     "ITEA3 EXPRESS offers flexible tools to fit diverse project requirements — from forecasting time and managing resources to controlling costs.",
+  'homepage.features.text':     "DOM EXPRESS offers flexible tools to fit diverse project requirements — from forecasting time and managing resources to controlling costs.",
   'homepage.features.getQuote': "Get a Quote →",
   'homepage.features.f1Num':    "SOLUTION",
   'homepage.features.f1Title':  "Solutions & Specialized",
@@ -178,7 +177,7 @@ export const en = {
   'auth.phonePlaceholder': '+855 xx xxx xxxx',
   'auth.passwordPlaceholder': 'Min 6 characters',
   'auth.registerBtn..': 'Creating…',
-  'auth.welcome':     'Welcome to ITEA3 Express.Cambodia\'s trusted logistics platform',
+  'auth.welcome':     'Welcome to DOM Express.Cambodia\'s trusted logistics platform',
   'auth.loginBtnLoading':     "Signing in…",
   'auth.registerBtnLoading':  "Creating account…",
 
@@ -305,6 +304,10 @@ export const en = {
   'admin.field.select':       "Select…",
   'admin.field.allBranches':  "All Branches",
   'admin.field.selected':     "selected",
+  'admin.field.dispatchAt': "Dispatch date & time",
+  'admin.hint.dispatchAt':  "Branch Drop-off orders leave together at this time. Customers are notified.",
+  'admin.th.dispatch':      "Dispatch",
+  'homepage.track.dispatch': "Scheduled departure",
 
   // Admin — hint text (Assign Delivery page)
   'admin.hint.prefix':        "Only",

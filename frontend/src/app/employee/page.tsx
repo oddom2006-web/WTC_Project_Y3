@@ -1,9 +1,10 @@
 'use client';
-// src/app/employee/page.tsx
 import { useState, useMemo, useEffect } from 'react';
 import { useRouter }     from 'next/navigation';
 import { useAuth }       from '@/context/AuthContext';
 import { useLanguage }   from '@/context/LanguageContext';
+import { useRequireRole } from '@/lib/useRequireRole';
+import { PageLoader } from '@/components/PageLoader';
 import DashboardLayout   from '@/components/layout/DashboardLayout';
 import { StatCard, Card, Btn, Modal, EmptyState, StatusBadge, SearchBar, TableWrap, Field } from '@/components/ui';
 import { useOrders, useBranches, useUsersByRole } from '@/hooks';
@@ -12,8 +13,9 @@ import { fmtDate, fmtDateTime, calculatePrice } from '@/lib/utils';
 import toast              from 'react-hot-toast';
 import type { Order, PaymentMethod, ServiceType, User } from '@/types';
 import { STATUS_LABELS }  from '@/types';
-import { PaymentBadge, PaymentStatusBadge, ServiceTypeBadge, OrderDetailBody } from '../customer/page';
+import { PaymentBadge, PaymentStatusBadge, ServiceTypeBadge, OrderDetailBody } from '@/components/shared/OrderParts';
 import styles              from '../driver/driver.module.css'; // shares the same class vocabulary as driver/admin/customer
+import { PaymentPanel } from '@/components/PaymentPanel';
 
 type T = ReturnType<typeof useLanguage>['t'];
 
@@ -33,17 +35,13 @@ function daysWaiting(iso: string): number {
 }
 
 export default function EmployeeDashboard() {
-  const { user } = useAuth();
+  const user = useRequireRole('employee');
   const router   = useRouter();
   const { t }    = useLanguage();
   const [section, setSection] = useState('dashboard');
   const [detailOrder, setDetailOrder] = useState<Order | null>(null);
 
-  useEffect(() => {
-    if (user && user.role !== 'employee') router.replace('/auth');
-  }, [user, router]);
-
-  if (!user) return null;
+  if (!user) return <PageLoader />;
   const myBranch = user.branch ?? '';
 
   const NAV = getNav(t);
@@ -197,7 +195,6 @@ function EmployeePickup({ myBranch, onView }: { myBranch: string; onView: (o: Or
     setSaving(true);
     try {
       await fs.updateOrderStatus(handover.orderId, 'delivered', note.trim() || 'Picked up at branch by customer');
-      if (markPaid && handover.paymentStatus !== 'paid') await fs.updateOrder(handover.orderId, { paymentStatus: 'paid' });
       if (handover.customerId) await fs.addNotification(handover.customerId, 'Order Delivered', `Your order ${handover.orderId} has been picked up. Thank you!`, 'success');
       toast.success(`${handover.orderId} handed over`);
       setHandover(null); reload();
@@ -215,12 +212,7 @@ function EmployeePickup({ myBranch, onView }: { myBranch: string; onView: (o: Or
           <div className={styles.infoSub}>{handover?.phone}</div>
           {handover?.locationTag && <div className={styles.infoSub} style={{marginTop:4}}>📍 {handover.locationTag}</div>}
         </div>
-        {handover?.paymentMethod === 'cod' && handover.paymentStatus !== 'paid' && (
-          <label style={{ display:'flex', alignItems:'center', gap:8, marginTop:12, fontSize:13, color:'var(--text2)', cursor:'pointer' }}>
-            <input type="checkbox" checked={markPaid} onChange={e => setMarkPaid(e.target.checked)} />
-            {t('employee.field.collectedCod')} {handover.price != null ? `$${handover.price.toFixed(2)}` : ''}
-          </label>
-        )}
+        {handover && <PaymentPanel order={handover} />}
         <div className={styles.field} style={{ marginTop: 12 }}>
           <label className={styles.fieldLabel}>{t('driver.field.note')}</label>
           <input className={styles.input} placeholder={t('employee.field.handoverNotePlaceholder')} value={note} onChange={e => setNote(e.target.value)} />

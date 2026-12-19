@@ -1,5 +1,3 @@
-// src/lib/utils.ts
-
 export function fmtDate(iso?: string | null): string {
   if (!iso) return '–';
   try {
@@ -36,8 +34,8 @@ export const PRICING = {
   },
   consolidated: {
     baseFee:  0.50,
-    perKg:    0.35,
-    perKm:    0.05,
+    perKg:    0.05,
+    perKm:    0.01,
     minPrice: 1.00,
   },
 };
@@ -81,4 +79,19 @@ export function calculatePrice(
   price = Math.max(price, rates.minPrice);
 
   return { price: Math.round(price * 100) / 100, distanceKm: distanceKm != null ? Math.round(distanceKm * 10) / 10 : null };
+}
+
+export function priceBreakdown(
+  weightKg: number,
+  distanceKm: number | null,
+  serviceType: keyof typeof PRICING,
+) {
+  const r = PRICING[serviceType];
+  const base        = r.baseFee;
+  const weightFee   = weightKg * r.perKg;
+  const distanceFee = distanceKm != null ? distanceKm * r.perKm : 0;
+  const subtotal    = base + weightFee + distanceFee;
+  const minApplied  = subtotal < r.minPrice;
+  const total       = Math.round(Math.max(subtotal, r.minPrice) * 100) / 100;
+  return { base, weightFee, distanceFee, subtotal, minApplied, total };
 }

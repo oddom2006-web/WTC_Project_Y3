@@ -1,20 +1,21 @@
 'use client';
-// src/app/driver/page.tsx
 import { useState, useEffect } from 'react';
 import { useRouter }        from 'next/navigation';
 import { useAuth }          from '@/context/AuthContext';
 import { useLanguage }      from '@/context/LanguageContext';
+import { useRequireRole } from '@/lib/useRequireRole';
+import { PageLoader } from '@/components/PageLoader';
 import DashboardLayout      from '@/components/layout/DashboardLayout';
 import { StatCard, Card, Btn, Modal, EmptyState, StatusBadge, TableWrap } from '@/components/ui';
 import { useBranches }      from '@/hooks';
 import * as fs               from '@/lib/firestore';
-import { db }               from '@/lib/firebase';
-import { collection, query, where, getDocs } from 'firebase/firestore';
 import { fmtDate, fmtDateTime } from '@/lib/utils';
 import toast                from 'react-hot-toast';
 import type { Order, OrderStatus } from '@/types';
 import { STATUS_LABELS }    from '@/types';
 import styles               from './driver.module.css';
+import { DriverTaskMap } from '@/components/DriverTaskMap';
+import { PaymentPanel } from '@/components/PaymentPanel';
 
 type T = ReturnType<typeof useLanguage>['t'];
 
@@ -28,17 +29,66 @@ function getNav(t: T) {
 }
 
 export default function DriverDashboard() {
-  const { user }   = useAuth();
+const user = useRequireRole('driver');
   const router     = useRouter();
   const { t }      = useLanguage();
   const [section, setSection]     = useState('dashboard');
   const [updateOrder, setUpdateOrder] = useState<Order | null>(null);
 
-  useEffect(() => {
-    if (user && user.role !== 'driver') router.replace('/auth');
-  }, [user, router]);
+// Broadcasts this driver's GPS (about every 5s while moving) plus a heartbeat every
+// 30s even when stationary, so the admin map can tell "parked" from "offline".
+useEffect(() => {
+  if (!user || typeof navigator === 'undefined' || !navigator.geolocation) return;
 
-  if (!user) return null;
+  let lastSent = 0;
+  let last: { lat: number; lng: number; heading?: number; speed?: number } | null = null;
+
+  const send = () => {
+    if (!last) return;
+    lastSent = Date.now();
+    fs.updateDriverLocation(last.lat, last.lng, last.heading, last.speed).catch(() => {});
+  };
+
+  const watchId = navigator.geolocation.watchPosition(
+    (pos) => {
+      last = {
+        lat: pos.coords.latitude, lng: pos.coords.longitude,
+        heading: pos.coords.heading ?? undefined, speed: pos.coords.speed ?? undefined,
+      };
+      if (Date.now() - lastSent >= 5000) send();
+    },
+    () => {},
+    { enableHighAccuracy: true, maximumAge: 5000 }
+  );
+  const heartbeat = setInterval(() => { if (Date.now() - lastSent >= 30000) send(); }, 10000);
+
+  return () => { navigator.geolocation.clearWatch(watchId); clearInterval(heartbeat); };
+}, [user, router]);
+
+  // Broadcasts this driver's GPS every ~5s while the app is open, for any
+  // customer currently watching the live tracking map on an active order.
+  useEffect(() => {
+    if (!user || typeof navigator === 'undefined' || !navigator.geolocation) return;
+
+    let lastSent = 0;
+    const watchId = navigator.geolocation.watchPosition(
+      (pos) => {
+        const now = Date.now();
+        if (now - lastSent < 5000) return; // throttle to ~1 ping / 5s
+        lastSent = now;
+        fs.updateDriverLocation(
+          pos.coords.latitude, pos.coords.longitude,
+          pos.coords.heading ?? undefined, pos.coords.speed ?? undefined
+        ).catch(() => { /* silent — a missed ping isn't worth interrupting the driver */ });
+      },
+      () => { /* location denied/unavailable — tracking map just won't show a marker yet */ },
+      { enableHighAccuracy: true, maximumAge: 5000 }
+    );
+
+    return () => navigator.geolocation.clearWatch(watchId);
+  }, [user]);
+
+  if (!user) return <PageLoader />;
 
   const NAV = getNav(t);
 
@@ -69,11 +119,9 @@ export default function DriverDashboard() {
   );
 }
 
-/* ── HELPERS: fetch driver orders from Firestore ── */
+/* ── HELPERS: fetch this driver's orders from the API ── */
 async function fetchDriverOrders(driverUid: string): Promise<Order[]> {
-  const q    = query(collection(db, 'orders'), where('assignedDriver', '==', driverUid));
-  const snap = await getDocs(q);
-  const list = snap.docs.map(d => d.data() as Order);
+  const list = await fs.getOrdersByDriver(driverUid);
   list.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   return list;
 }
@@ -213,6 +261,7 @@ function UpdateModal({
   const options: OrderStatus[] = ['assigned','pickedup','transit','outfordelivery','delivered','failed'];
 
   async function save() {
+    if (!order) return; 
     setSaving(true);
     try {
       const finalNote = note.trim() || STATUS_LABELS[status];
@@ -263,6 +312,12 @@ function UpdateModal({
         <div className={styles.infoSub}>{order.phone}</div>
         <div className={styles.infoSub}>{order.address}</div>
         <div className={styles.infoSub} style={{marginTop:4}}>{t('admin.th.branch')}: {order.branch}</div>
+            {/* Pick-up / delivery map + my position + navigate */}
+      {((order.destLat != null && order.destLng != null) || (order.pickupLat != null && order.pickupLng != null)) && (
+        <div className={styles.updateInfo}>
+          <DriverTaskMap order={order} /> <PaymentPanel order={order} />
+        </div>
+      )}
       </div>
 
       {/* New status */}
@@ -303,13 +358,7 @@ function DriverHistory({ driverUid }: { driverUid: string }) {
     async function load() {
       setLoading(true);
       try {
-        const q    = query(
-          collection(db, 'orders'),
-          where('assignedDriver', '==', driverUid),
-          where('status', '==', 'delivered')
-        );
-        const snap = await getDocs(q);
-        const list = snap.docs.map(d => d.data() as Order);
+        const list = (await fs.getOrdersByDriver(driverUid)).filter(o => o.status === 'delivered');
         list.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
         setOrders(list);
       } catch (e: any) { toast.error(e.message); }

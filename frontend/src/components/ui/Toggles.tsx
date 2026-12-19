@@ -29,7 +29,7 @@ export function LanguageToggle() {
       title="Switch language"
       aria-label="Toggle language"
     >
-      {lang === 'en' ? 'ខ្មែរ' : 'EN'}
+      {lang === 'en' ? 'EN' : lang === 'km' ? 'ខ្មែរ' : '中文'}
     </button>
   );
 }

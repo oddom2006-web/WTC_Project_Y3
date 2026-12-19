@@ -1,5 +1,3 @@
-// src/locales/km.ts
-// Must contain the exact same keys as en.ts (TypeScript will error if one is missing).
 import type { TranslationKey } from './en';
 
 export const km: Record<TranslationKey, string> = {
@@ -11,17 +9,19 @@ export const km: Record<TranslationKey, string> = {
   // homepage — nav
   'homepage.nav.home':     "ទំព័រដើម",
   'homepage.nav.about':    "អំពីយើង",
+  'homepage.nav.pricing':  "តម្លៃសេវា",
   'homepage.nav.services': "សេវាកម្ម",
   'homepage.nav.features': "លក្ខណៈពិសេស",
   'homepage.nav.story':    "ប្រវត្តិយើង",
   'homepage.nav.contact':  "ទំនាក់ទំនង",
+  'homepage.nav.track':    "តាមដានកញ្ចប់",
 
   // homepage — hero
   'homepage.hero.badge':        "ដៃគូដឹកជញ្ជូនដែលទុកចិត្តរបស់កម្ពុជា",
   'homepage.hero.title1':       "ទៅគ្រប់",
   'homepage.hero.title2':       "ទិសដៅ",
   'homepage.hero.desc':         "សេវាដឹកជញ្ជូនលឿន ទុកចិត្តបាន និងមានវិជ្ជាជីវៈទូទាំងកម្ពុជា។",
-  'homepage.hero.tagline':      "សេវាលឿន គិតដល់ DOM EXPRESS។",
+  'homepage.hero.tagline':      "សេវាលឿន គិតដល់ ITEA3 EXPRESS។",
   'homepage.hero.joinUs':       "ចូលរួមឥឡូវនេះ",
   'homepage.hero.bookDelivery': "កក់ការដឹកជញ្ជូន",
   'homepage.hero.branches':     "សាខា",
@@ -87,7 +87,7 @@ export const km: Record<TranslationKey, string> = {
   'homepage.gallery.g2Name': "ពិធីសម្ពោធសាខាថ្មី",
   'homepage.gallery.g3Name': "ពិធីសម្ពោធតុកតុកថ្មី",
   'homepage.gallery.g4Name': "ពិធីសម្ពោធរថយន្តថ្មី",
-  'homepage.gallery.g5Name': "ស្តុកទំនិញឃ្លាំង",
+  'homepage.gallery.g5Name': "ឃ្លាំងស្តុកទំនិញ",
   'homepage.gallery.g6Name': "ពិធីសម្ពោធឡានដឹកទំនិញថ្មី",
 
   // homepage — CTA band
@@ -128,7 +128,7 @@ export const km: Record<TranslationKey, string> = {
   'homepage.footer.privacyPolicy':  "គោលការណ៍ភាពឯកជន",
   'homepage.footer.terms':          "លក្ខខណ្ឌប្រើប្រាស់",
   'homepage.footer.ourBranches':    "សាខារបស់យើង",
-  'homepage.footer.copyright':      "© ២០២៦ DOM EXPRESS។ រក្សាសិទ្ធិគ្រប់យ៉ាងដោយ",
+  'homepage.footer.copyright':      "© ២០២៦ ITEA3 EXPRESS។ រក្សាសិទ្ធិគ្រប់យ៉ាងដោយ",
 
   // ── Nav ──
   'nav.dashboard':     'ផ្ទាំងគ្រប់គ្រង',
@@ -305,6 +305,10 @@ export const km: Record<TranslationKey, string> = {
   'admin.field.select':       "ជ្រើសរើស…",
   'admin.field.allBranches':  "គ្រប់សាខាទាំងអស់",
   'admin.field.selected':     "បានជ្រើសរើស",
+  'admin.field.dispatchAt': "ថ្ងៃ និងម៉ោងដឹកចេញ",
+  'admin.hint.dispatchAt':  "កញ្ចប់ដាក់ត្រង់សាខាត្រូវដឹកចេញជាមួយគ្នាតាមម៉ោងនេះ។ អតិថិជននឹងទទួលបានដំណឹង។",
+  'admin.th.dispatch':      "ដឹកចេញ",
+  'homepage.track.dispatch': "ម៉ោងកំណត់ដឹកចេញ",
 
   // admin — hint text (Assign Delivery page)
   'admin.hint.prefix':        "មានតែ",

@@ -1,6 +1,7 @@
 'use client';
-// src/app/admin/page.tsx
 import { useState, useMemo, useEffect } from 'react';
+import { useRequireRole } from '@/lib/useRequireRole';
+import { PageLoader } from '@/components/PageLoader';
 import { useRouter }       from 'next/navigation';
 import { useAuth }         from '@/context/AuthContext';
 import { useLanguage }     from '@/context/LanguageContext';
@@ -9,19 +10,20 @@ import { StatCard, Card, Btn, Modal, EmptyState, StatusBadge, SearchBar, TableWr
 import { useOrders, useBranches, useUsersByRole } from '@/hooks';
 import * as fs             from '@/lib/firestore';
 import { fmtDate, fmtDateTime } from '@/lib/utils';
-import { initializeApp, getApps, deleteApp } from 'firebase/app';
-import { getAuth, createUserWithEmailAndPassword } from 'firebase/auth';
 import toast               from 'react-hot-toast';
 import type { Order, User, Branch } from '@/types';
-import { STATUS_LABELS }   from '@/types';
+import { STATUS_LABELS, type OrderStatus } from '@/types';
 import styles              from './admin.module.css';
-import { OrderDetailBody, PaymentBadge, PaymentStatusBadge, ServiceTypeBadge } from '../customer/page';
+import { OrderDetailBody, PaymentBadge, PaymentStatusBadge, ServiceTypeBadge } from '@/components/shared/OrderParts';
 import { format }          from 'date-fns';
 import {
   PieChart, Pie, Cell, Tooltip, ResponsiveContainer,
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Legend,
   AreaChart, Area,
 } from 'recharts';
+import { AdminLiveMap }   from '@/components/AdminLiveMap';
+import { BranchesMap }    from '@/components/BranchesMap';
+import { LocationPicker } from '@/components/LocationPicker';
 
 type T = ReturnType<typeof useLanguage>['t'];
 
@@ -61,23 +63,20 @@ function getNav(t: T) {
     { id:'branches',      icon:'🏢', label:t('admin.nav.branches')  },
     { id:'inventory',     icon:'📦', label:t('admin.nav.inventory') },
     { id:'tracking',      icon:'🗺️', label:t('admin.nav.tracking')  },
+    { id:'livemap',       icon:'🛰️', label:'Live map' },
     { id:'reports',       icon:'📈', label:t('admin.nav.reports')   },
     { id:'profile',       icon:'👤', label:t('admin.nav.profile')   },
   ];
 }
 
 export default function AdminDashboard() {
-  const { user } = useAuth();
+  const user = useRequireRole('admin');
   const router   = useRouter();
   const { t }    = useLanguage();
   const [section, setSection] = useState('dashboard');
   const [detailOrder, setDetailOrder] = useState<Order | null>(null);
 
-  useEffect(() => {
-    if (user && user.role !== 'admin') router.replace('/auth');
-  }, [user, router]);
-
-  if (!user) return null;
+if (!user) return <PageLoader />;
 
   const NAV = getNav(t);
 
@@ -91,6 +90,7 @@ export default function AdminDashboard() {
     branches:  [t('admin.pgTitle.branches'), t('admin.pgSub.branches')],
     inventory: [t('admin.nav.inventory'),    t('admin.pgSub.inventory')],
     tracking:  [t('admin.pgTitle.tracking'), t('admin.pgSub.tracking')],
+    livemap:   ['Live map', 'Track every driver in real time'],
     reports:   [t('admin.nav.reports'),    t('admin.pgSub.reports')],
     profile:   [t('admin.nav.profile'),    t('admin.pgSub.profile')],
   };
@@ -112,6 +112,7 @@ export default function AdminDashboard() {
       {section === 'branches'  && <AdminBranches />}
       {section === 'inventory' && <AdminInventory onView={setDetailOrder} />}
       {section === 'tracking'  && <AdminTracking />}
+      {section === 'livemap'   && <AdminLiveMap />}
       {section === 'reports'   && <AdminReports />}
       {section === 'profile'   && <AdminProfile user={user} />}
     </DashboardLayout>
@@ -245,10 +246,12 @@ function AdminOrders({ onView }: { onView: (o: Order) => void }) {
   }
 
   async function togglePayment(o: Order) {
-    const next = o.paymentStatus === 'paid' ? 'unpaid' : 'paid';
+    const toPaid = o.paymentStatus !== 'paid';
+    const reason = window.prompt(`Why mark ${o.orderId} as ${toPaid ? 'PAID' : 'UNPAID'}? (required)`);
+    if (!reason || reason.trim().length < 5) { if (reason !== null) toast.error('Please write a reason (at least 5 characters).'); return; }
     try {
-      await fs.updateOrder(o.orderId, { paymentStatus: next });
-      toast.success(next === 'paid' ? `${o.orderId} marked paid` : `${o.orderId} marked unpaid`);
+      await fs.overridePayment(o.orderId, toPaid, reason.trim());
+      toast.success(toPaid ? `${o.orderId} marked paid` : `${o.orderId} marked unpaid`);
       reload();
     } catch (err: any) { toast.error(err.message); }
   }
@@ -352,20 +355,15 @@ function AdminDrivers() {
     if (form.password.length < 6)  { toast.error('Password needs 6+ characters'); return; }
     setSaving(true);
     try {
-      // Use secondary app to avoid signing out admin
-      const secondaryApp  = initializeApp({ apiKey:'AIzaSyCQr8utoyrPkOqdSa_Gr-Xq_1Jrw1I1xVg', authDomain:'dom-express-a84da.firebaseapp.com', projectId:'dom-express-a84da', storageBucket:'dom-express-a84da.firebasestorage.app', messagingSenderId:'659512197286', appId:'1:659512197286:web:5b1ae352597349a8743467' }, 'driver_creation_' + Date.now());
-      const secondaryAuth = getAuth(secondaryApp);
-      const cred = await createUserWithEmailAndPassword(secondaryAuth, form.email, form.password);
-      const uid  = cred.user.uid;
-      await secondaryAuth.signOut();
-      await deleteApp(secondaryApp);
-
-      await fs.setUser({ uid, username:form.name, email:form.email, phone:form.phone, vehicle:form.vehicle, branch:form.branch, role:'driver', status:'active', address:'', createdAt:new Date().toISOString() });
+      // Admin API creates the auth account + profile in one request —
+      // no more juggling a second Firebase app to avoid signing the admin out.
+      await fs.createStaffAccount({
+        username: form.name, email: form.email, password: form.password,
+        role: 'driver', phone: form.phone, vehicle: form.vehicle, branch: form.branch, status: 'active',
+      });
       toast.success('Driver added!'); setModal(null); reload();
     } catch (err: any) {
-      let msg = err.message;
-      if (err.code === 'auth/email-already-in-use') msg = 'Email already registered.';
-      toast.error(msg);
+      toast.error(err.message);
     } finally { setSaving(false); }
   }
 
@@ -487,19 +485,13 @@ function AdminEmployees() {
     if (form.password.length < 6)  { toast.error('Password needs 6+ characters'); return; }
     setSaving(true);
     try {
-      const secondaryApp  = initializeApp({ apiKey:'AIzaSyCQr8utoyrPkOqdSa_Gr-Xq_1Jrw1I1xVg', authDomain:'dom-express-a84da.firebaseapp.com', projectId:'dom-express-a84da', storageBucket:'dom-express-a84da.firebasestorage.app', messagingSenderId:'659512197286', appId:'1:659512197286:web:5b1ae352597349a8743467' }, 'employee_creation_' + Date.now());
-      const secondaryAuth = getAuth(secondaryApp);
-      const cred = await createUserWithEmailAndPassword(secondaryAuth, form.email, form.password);
-      const uid  = cred.user.uid;
-      await secondaryAuth.signOut();
-      await deleteApp(secondaryApp);
-
-      await fs.setUser({ uid, username:form.name, email:form.email, phone:form.phone, branch:form.branch, role:'employee', status:'active', address:'', createdAt:new Date().toISOString() });
+      await fs.createStaffAccount({
+        username: form.name, email: form.email, password: form.password,
+        role: 'employee', phone: form.phone, branch: form.branch, status: 'active',
+      });
       toast.success('Employee added!'); setModal(null); reload();
     } catch (err: any) {
-      let msg = err.message;
-      if (err.code === 'auth/email-already-in-use') msg = 'Email already registered.';
-      toast.error(msg);
+      toast.error(err.message);
     } finally { setSaving(false); }
   }
 
@@ -633,6 +625,7 @@ function AdminAssign() {
   const [selOrders,  setSelOrders]  = useState<string[]>([]);
   const [selDriver,  setSelDriver]  = useState('');
   const [assigning,  setAssigning]  = useState(false);
+  const [dispatchAt, setDispatchAt] = useState('');
 
   const approved = orders
     .filter(o => o.status === 'approved')
@@ -640,6 +633,8 @@ function AdminAssign() {
     .filter(o => !serviceFilter || o.serviceType === serviceFilter);
   const active   = drivers.filter(d => d.status !== 'inactive');
   const assigned = orders.filter(o => o.assignedDriver);
+  const selConsolidated = selOrders.filter(id => orders.find(o => o.orderId === id)?.serviceType === 'consolidated');
+  const needsDispatch   = selConsolidated.length > 0;
 
   function toggleOrder(id: string) {
     setSelOrders(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
@@ -647,28 +642,55 @@ function AdminAssign() {
   function toggleSelectAll() {
     setSelOrders(prev => prev.length === approved.length ? [] : approved.map(o => o.orderId));
   }
+  function toLocalInput(d: Date) {
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
 
   async function doAssign() {
     if (!selOrders.length || !selDriver) { toast.error('Select at least one order and a driver'); return; }
     const driver = drivers.find(d => d.uid === selDriver);
     if (!driver) { toast.error('Driver not found'); return; }
+    let dispatchIso: string | null = null;
+    if (needsDispatch) {
+      if (!dispatchAt) { toast.error('Choose a dispatch date & time for Branch Drop-off orders'); return; }
+      const when = new Date(dispatchAt);
+      if (isNaN(when.getTime()) || when.getTime() < Date.now() - 60_000) {
+        toast.error('Dispatch time must be in the future'); return;
+      }
+      dispatchIso = when.toISOString();
+    }
     setAssigning(true);
     let ok = 0, fail = 0;
     for (const orderId of selOrders) {
       const order = orders.find(o => o.orderId === orderId);
       if (!order) { fail++; continue; }
+      const when = order.serviceType === 'consolidated' ? dispatchIso : null; 
       try {
-        await fs.updateOrder(orderId, { assignedDriver: selDriver, driverName: driver.username, driverUid: selDriver });
-        await fs.updateOrderStatus(orderId, 'assigned', `Assigned to ${driver.username}`);
-        if (order.customerId) await fs.addNotification(order.customerId, 'Driver Assigned', `${driver.username} assigned to ${orderId}`, 'info');
-        await fs.addNotification(selDriver, 'New Delivery', `Order ${orderId} assigned to you`, 'info');
+        await fs.updateOrder(orderId, {
+          assignedDriver: selDriver, driverName: driver.username, driverUid: selDriver,
+          ...(when ? { scheduledDispatchAt: when } : {}),
+        });
+        await fs.updateOrderStatus(orderId, 'assigned', `Assigned to ${driver.username}${when ? ` · Dispatch ${fmtDateTime(when)}` : ''}`);
+        if (order.customerId) {
+          await fs.addNotification(
+            order.customerId, 'Driver Assigned',
+            when ? `${driver.username} assigned to ${orderId}. Scheduled to leave on ${fmtDateTime(when)}.`
+                 : `${driver.username} assigned to ${orderId}`,
+            'info',
+          );
+        }
+        await fs.addNotification(
+          selDriver, 'New Delivery',
+          when ? `Order ${orderId} assigned to you. Dispatch on ${fmtDateTime(when)}.` : `Order ${orderId} assigned to you`,
+          'info',
+        );
         ok++;
       } catch { fail++; }
     }
     setAssigning(false);
     if (ok)   toast.success(`Assigned ${ok} order${ok > 1 ? 's' : ''} → ${driver.username}`);
     if (fail) toast.error(`${fail} order${fail > 1 ? 's' : ''} failed to assign`);
-    setSelOrders([]); setSelDriver(''); reload();
+    setSelOrders([]); setSelDriver(''); setDispatchAt(''); reload();
   }
 
   return (
@@ -700,7 +722,21 @@ function AdminAssign() {
             </select>
           </div>
         </div>
-
+            {needsDispatch && (
+          <div className={styles.assignRow} style={{ marginTop: 12 }}>
+            <div className={styles.field}>
+              <label className={styles.fieldLabel}>🕒 {t('admin.field.dispatchAt')} ({selConsolidated.length})</label>
+              <input
+                type="datetime-local"
+                className={styles.input}
+                value={dispatchAt}
+                min={toLocalInput(new Date())}
+                onChange={e => setDispatchAt(e.target.value)}
+              />
+              <div className={styles.hint} style={{ marginTop: 6 }}>{t('admin.hint.dispatchAt')}</div>
+            </div>
+          </div>
+        )}
         <TableWrap>
           <table className={styles.table}>
             <thead>
@@ -729,7 +765,7 @@ function AdminAssign() {
         </TableWrap>
 
         <div style={{ display:'flex', alignItems:'center', gap:12, marginTop:16 }}>
-          <Btn onClick={doAssign} loading={assigning} disabled={!selOrders.length || !selDriver}>
+          <Btn onClick={doAssign} loading={assigning} disabled={!selOrders.length || !selDriver || (needsDispatch && !dispatchAt)}>
             📌 {selOrders.length > 1
               ? `${t('admin.btn.assignDriver')} (${selOrders.length} ${t('admin.th.orders').toLowerCase()})`
               : t('admin.btn.assignDriver')}
@@ -741,7 +777,13 @@ function AdminAssign() {
       <Card title={`📋 ${t('admin.card.assignedOrders')}`} noPad>
         <TableWrap>
           <table className={styles.table}>
-            <thead><tr><th>{t('admin.th.orderId')}</th><th>{t('admin.th.customer')}</th><th>{t('admin.th.receiver')}</th><th>{t('admin.th.driver')}</th><th>{t('common.status')}</th><th>{t('admin.th.updated')}</th></tr></thead>
+            <thead>
+              <tr>
+                <th>{t('admin.th.orderId')}</th><th>{t('admin.th.customer')}</th><th>{t('admin.th.receiver')}</th>
+                <th>{t('admin.th.driver')}</th><th>{t('admin.th.dispatch')}</th>
+                <th>{t('common.status')}</th><th>{t('admin.th.updated')}</th>
+              </tr>
+            </thead>
             <tbody>
               {assigned.length ? assigned.map(o => (
                 <tr key={o.orderId}>
@@ -749,10 +791,11 @@ function AdminAssign() {
                   <td>{o.customerName}</td>
                   <td>{o.receiverName}</td>
                   <td>{o.driverName ?? '—'}</td>
+                  <td className={styles.muted}>{o.scheduledDispatchAt ? fmtDateTime(o.scheduledDispatchAt) : '—'}</td>
                   <td><StatusBadge status={o.status} /></td>
                   <td className={styles.muted}>{fmtDate(o.updatedAt)}</td>
                 </tr>
-              )) : <tr><td colSpan={6}><EmptyState icon="📌" text={t('admin.empty.noAssignedYet')} /></td></tr>}
+              )) : <tr><td colSpan={7}><EmptyState icon="📌" text={t('admin.empty.noAssignedYet')} /></td></tr>}
             </tbody>
           </table>
         </TableWrap>
@@ -773,6 +816,7 @@ function AdminBranches() {
   const [lat, setLat]       = useState('');
   const [lng, setLng]       = useState('');
   const [saving, setSaving] = useState(false);
+  const pin = (() => { const a = parseFloat(lat), b = parseFloat(lng); return Number.isFinite(a) && Number.isFinite(b) ? { lat: a, lng: b } : null; })();
 
   async function saveAdd() {
     if (!name.trim()) { toast.error('Enter branch name'); return; }
@@ -812,6 +856,9 @@ function AdminBranches() {
           <label className={styles.fieldLabel}>{t('admin.field.branchName')}</label>
           <input className={styles.input} placeholder="e.g. Phnom Penh Branch" value={name} onChange={e => setName(e.target.value)} autoFocus />
         </div>
+        <div style={{ marginTop: 12 }}>
+          <LocationPicker height={240} value={pin} onChange={p => { setLat(p.lat.toFixed(6)); setLng(p.lng.toFixed(6)); }} />
+        </div>
         <div className={styles.formGrid} style={{ marginTop: 12 }}>
           <div className={styles.field}>
             <label className={styles.fieldLabel}>{t('admin.field.latitude')}</label>
@@ -831,6 +878,9 @@ function AdminBranches() {
           <label className={styles.fieldLabel}>{t('admin.field.branchName')}</label>
           <input className={styles.input} value={name} onChange={e => setName(e.target.value)} autoFocus />
         </div>
+        <div style={{ marginTop: 12 }}>
+          <LocationPicker height={240} value={pin} onChange={p => { setLat(p.lat.toFixed(6)); setLng(p.lng.toFixed(6)); }} />
+        </div>
         <div className={styles.formGrid} style={{ marginTop: 12 }}>
           <div className={styles.field}>
             <label className={styles.fieldLabel}>{t('admin.field.latitude')}</label>
@@ -843,6 +893,10 @@ function AdminBranches() {
         </div>
         <p className={styles.hint} style={{ marginTop: 8 }}>{t('admin.hint.coordsOptional')}</p>
       </Modal>
+
+      <div style={{ marginBottom: 16 }}>
+        <Card title="🗺️ Branch map"><BranchesMap branches={branches} /></Card>
+      </div>
 
       <Card title={`🏢 ${t('admin.pgTitle.branches')}`} action={<Btn size="sm" onClick={() => { setName(''); setLat(''); setLng(''); setModal('add'); }}>+ {t('admin.nav.branches')}</Btn>} noPad>
         {loading ? <EmptyState icon="⏳" text={t('common.loading')} />
@@ -998,10 +1052,10 @@ function AdminInventory({ onView }: { onView: (o: Order) => void }) {
 function AdminTracking() {
   const { t } = useLanguage();
   const { orders, loading, reload } = useOrders(o => !['delivered','rejected','failed'].includes(o.status));
-  const [statuses, setStatuses] = useState<Record<string, string>>({});
+  const [statuses, setStatuses] = useState<Record<string, OrderStatus>>({});
 
   async function update(o: Order) {
-    const newStatus = (statuses[o.orderId] ?? o.status) as any;
+    const newStatus = (statuses[o.orderId] ?? o.status) as OrderStatus;
     try {
       await fs.updateOrderStatus(o.orderId, newStatus, 'Updated by admin');
       if (o.customerId) await fs.addNotification(o.customerId, `Order ${STATUS_LABELS[newStatus]}`, `Your order ${o.orderId} is now ${STATUS_LABELS[newStatus]}`, 'info');
@@ -1027,7 +1081,7 @@ function AdminTracking() {
                   <td>
                     <select className={styles.selectNative}
                       value={statuses[o.orderId] ?? o.status}
-                      onChange={e => setStatuses(p => ({...p, [o.orderId]: e.target.value}))}>
+                      onChange={e => setStatuses(p => ({...p, [o.orderId]: e.target.value as OrderStatus}))}>
                       {Object.entries(STATUS_LABELS).map(([v,l]) => <option key={v} value={v}>{l}</option>)}
                     </select>
                   </td>

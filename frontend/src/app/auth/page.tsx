@@ -1,5 +1,4 @@
 'use client';
-// src/app/auth/page.tsx
 import { useState }    from 'react';
 import { useRouter }   from 'next/navigation';
 import { useAuth }     from '@/context/AuthContext';
@@ -8,11 +7,13 @@ import styles          from './auth.module.css';
 import Image           from 'next/image';
 import { ThemeToggle, LanguageToggle } from '@/components/ui/Toggles';
 import { useLanguage } from '@/context/LanguageContext'; 
+import Link from 'next/link';
+import { GoogleSignInButton, googleEnabled } from '@/components/GoogleSignInButton';
 
 type Tab = 'login' | 'register';
 
 export default function AuthPage() {
-  const { login, register, user } = useAuth();
+  const { login, register, loginWithGoogle, user } = useAuth();
   const { t } = useLanguage();
   const router = useRouter();
   const [tab,     setTab]     = useState<Tab>('login');
@@ -37,12 +38,8 @@ export default function AuthPage() {
       toast.success('Welcome back!');
       // redirect handled by useAuth onAuthStateChanged + root page
     } catch (err: any) {
-      let msg = err.message ?? 'Login failed';
-      if (err.code === 'auth/user-not-found' || err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential')
-        msg = 'Invalid email or password.';
-      if (err.code === 'auth/too-many-requests')
-        msg = 'Too many attempts. Try again later.';
-      toast.error(msg);
+      // The API already returns a friendly message ("Invalid credentials.")
+      toast.error(err.message ?? 'Login failed');
     } finally { setLoading(false); }
   }
 
@@ -55,17 +52,23 @@ export default function AuthPage() {
     const phone = fd.get('phone')    as string;
     const pw    = fd.get('password') as string;
     if (!name)         { toast.error('Please enter your name.'); return; }
-    if (pw.length < 6) { toast.error('Password needs 6+ characters.'); return; }
+    if (pw.length < 8) { toast.error('Password needs 8+ characters.'); return; }
     setLoading(true);
     try {
       await register(name, email, phone, pw);
       toast.success('Account created!');
     } catch (err: any) {
-      let msg = err.message ?? 'Registration failed';
-      if (err.code === 'auth/email-already-in-use') msg = 'Email already registered.';
-      if (err.code === 'auth/invalid-email')        msg = 'Invalid email address.';
-      toast.error(msg);
+      // Laravel validation already returns friendly text, e.g. "The email has
+      // already been taken."
+      toast.error(err.message ?? 'Registration failed');
     } finally { setLoading(false); }
+  }
+
+    async function handleGoogle(credential: string) {
+    setLoading(true);
+    try { await loginWithGoogle(credential); toast.success('Welcome!'); }
+    catch (err: any) { toast.error(err.message ?? 'Google sign-in failed'); }
+    finally { setLoading(false); }
   }
 
   return (
@@ -76,9 +79,22 @@ export default function AuthPage() {
 
       <div className={styles.card}>
 
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12, padding: '16px 24px' }}>
-          <ThemeToggle />
-          <LanguageToggle />
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '16px 24px' }}>
+          <Link
+            href="/"
+            style={{
+              display: 'inline-flex', alignItems: 'center', gap: 6,
+              padding: '8px 14px', borderRadius: 8, fontSize: 13, fontWeight: 600,
+              color: 'var(--text2)', border: '1px solid var(--border2)',
+              background: 'var(--bg3)', textDecoration: 'none',
+            }}
+          >
+            ← {t('homepage.nav.home')}
+          </Link>
+          <div style={{ display: 'flex', gap: 12 }}>
+            <ThemeToggle />
+            <LanguageToggle />
+          </div>
         </div>
 
         {/* Logo */}
@@ -86,7 +102,7 @@ export default function AuthPage() {
           <div className={styles.logoIcon}>
             <Image
               src="/assets/images/logo.png"
-              alt="ITEA3 EXPRESS Logo"
+              alt="DomExpress Logo"
               width={35}
               height={30}
             />
@@ -104,7 +120,17 @@ export default function AuthPage() {
           <button className={`${styles.tab} ${tab==='login'    ? styles.tabActive : ''}`} onClick={() => setTab('login')}>{t('auth.login')}</button>
           <button className={`${styles.tab} ${tab==='register' ? styles.tabActive : ''}`} onClick={() => setTab('register')}>{t('auth.register')}</button>
         </div>
-
+                    {/* Sign in with Google (appears only when NEXT_PUBLIC_GOOGLE_CLIENT_ID is set) */}
+        {googleEnabled() && (
+          <div style={{ marginBottom: 18 }}>
+            <GoogleSignInButton onCredential={handleGoogle} text={tab === 'login' ? 'signin_with' : 'signup_with'} />
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 16, color: 'var(--text3)', fontSize: 12 }}>
+              <span style={{ flex: 1, height: 1, background: 'var(--border2)' }} />
+              or use your email
+              <span style={{ flex: 1, height: 1, background: 'var(--border2)' }} />
+            </div>
+          </div>
+        )}
         {/* LOGIN */}
         {tab === 'login' && (
           <form onSubmit={handleLogin} className={styles.form}>
@@ -116,6 +142,9 @@ export default function AuthPage() {
               <label>{t('auth.password')}</label>
               <input name="password" type="password" placeholder="••••••••" required />
             </div>
+            <div style={{ textAlign: 'right', marginTop: -6 }}>
+              <Link href="/forgot-password" style={{ fontSize: 13, fontWeight: 600, color: 'var(--accent)' }}>Forgot password?</Link>
+            </div>
             <button type="submit" className={styles.submitBtn} disabled={loading}>
               {loading ? t('auth.loginBtnLoading') : t('auth.loginBtn')}
             </button>
@@ -124,12 +153,12 @@ export default function AuthPage() {
             <div className={styles.demoBox}>
               <div className={styles.demoTitle}>Demo Accounts</div>
               {[
-                { role:'Admin',    email:'admin@domexpress.com',  pw:'sok123'  },
-                { role:'Driver1',   email:'driver@domexpress.com', pw:'dara123' },
+                { role:'Admin',    email:'admin@domexpress.com',  pw:'admin123'  },
+                { role:'Driver1',   email:'driver@domexpress.com', pw:'driver123' },
                 { role:'Driver2',   email:'driver1@domexpress.com', pw:'nang123' },
-                { role:'Customer1', email:'dina123@gmail.com',     pw:'dina123'   },
-                { role:'Customer2', email:'fall@gmail.com',     pw:'fall123'   },
-                { role:'employee', email:'pich.emlopyee@domexpress.com',     pw:'Pich@123'   },
+                { role:'Customer1', email:'customer@domexpress.com',     pw:'cust123'   },
+                { role:'Customer2', email:'customer1@domexpress.com',     pw:'cust1234'   },
+                { role:'employee', email:'employee@domexpress.com',     pw:'employee@123'   },
               ].map(d => (
                 <div key={d.role} className={styles.demoRow}>
                   <span className={`${styles.demoRole} ${styles['demoRole'+d.role]}`}>{d.role}</span>

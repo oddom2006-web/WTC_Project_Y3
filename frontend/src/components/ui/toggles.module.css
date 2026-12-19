@@ -1,23 +1,14 @@
-/* src/components/ui/toggles.module.css — GLASSMORPHISM */
+/* src/components/ui/toggles.module.css */
 .toggleBtn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  flex-shrink: 0;
-  background: var(--bg3);
-  border: 1px solid var(--border2);
-  border-radius: 10px;
-  color: var(--text);
-  font-size: 14px;
-  font-weight: 700;
-  font-family: var(--font-mono);
-  cursor: pointer;
-  transition: all 0.15s;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  box-shadow: var(--glass-highlight);
+  display: flex; align-items: center; justify-content: center;
+  width: 38px; height: 38px; flex-shrink: 0;
+  background: var(--bg3); border: 1px solid var(--border2);
+  -webkit-backdrop-filter: var(--filter-2); backdrop-filter: var(--filter-2);
+  border-radius: 12px; color: var(--text);
+  font-size: 14px; font-weight: 700;
+  font-family: var(--font);
+  box-shadow: var(--edge);
+  cursor: pointer; transition: all .15s;
 }
 .toggleBtn:hover {
   background: var(--bg4);

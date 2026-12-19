@@ -1,4 +1,3 @@
-// src/app/layout.tsx
 import type { Metadata } from 'next';
 import './globals.css';
 import { AuthProvider }     from '@/context/AuthContext';
@@ -7,7 +6,7 @@ import { LanguageProvider } from '@/context/LanguageContext';
 import { Toaster }          from 'react-hot-toast';
 
 export const metadata: Metadata = {
-  title:       'DOM EXPRESS — Logistics',
+  title:       'ITEA3 Express — Logistics',
   
   description: 'Cambodia\'s Trusted Logistics Platform',
 };
@@ -40,13 +39,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 position="bottom-right"
                 toastOptions={{
                   style: {
-                    // Glass toast: translucent background + its own blur
-                    background:           'var(--glass-strong)',
-                    color:                'var(--text)',
-                    border:               '1px solid var(--border2)',
-                    fontFamily:           'var(--font)',
-                    backdropFilter:       'blur(18px) saturate(140%)',
-                    WebkitBackdropFilter: 'blur(18px) saturate(140%)',
+                    background: 'var(--bg2)',
+                    color:      'var(--text)',
+                    border:     '1px solid var(--border2)',
+                    fontFamily: 'var(--font)',
                   },
                   success: { iconTheme: { primary: '#22c55e', secondary: '#000' } },
                   error:   { iconTheme: { primary: '#ef4444', secondary: '#fff' } },
